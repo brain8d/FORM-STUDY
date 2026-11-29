@@ -139,6 +139,32 @@
   text-align: center;
 }
 
+.stage-view {
+  display: inline-flex;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0.4rem;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  background: rgba(244, 239, 230, 0.7);
+  border-radius: 999px;
+}
+
+.stage-view__button {
+  border: 0;
+  background: transparent;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mute);
+  border-radius: 999px;
+}
+
+.stage-view__button--on {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 .folio__stage .plate {
   position: relative;
   flex: 1;
@@ -338,6 +364,10 @@
   margin: 0;
 }
 
+.plate--3d {
+  display: flex;
+}
+
 .illustration {
   width: min(100%, 340px);
   margin: 0.2rem auto 0;
@@ -347,6 +377,48 @@
 .illustration--compact {
   width: 100%;
   height: 220px;
+}
+
+.turntable {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.96), rgba(250, 247, 241, 0.24) 48%, transparent 72%),
+    linear-gradient(180deg, rgba(235, 228, 214, 0.42), rgba(250, 247, 241, 0.9));
+}
+
+.turntable__canvas,
+.turntable__wash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.turntable__canvas {
+  display: block;
+}
+
+.turntable__wash {
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 52% 72%, rgba(42, 38, 34, 0.08), transparent 26%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26), transparent 22%, transparent 78%, rgba(212, 203, 189, 0.16));
+}
+
+.turntable__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 0.7rem;
+  transform: translateX(-50%);
+  padding: 0.18rem 0.45rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mute);
+  background: rgba(250, 247, 241, 0.8);
+  pointer-events: none;
 }
 
 .illustration__ground {
