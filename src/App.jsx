@@ -16,6 +16,7 @@ import Gallery from './components/Gallery.jsx'
 import PalettePicker from './components/PalettePicker.jsx'
 import StudyMeta from './components/StudyMeta.jsx'
 import VesselIllustration from './components/VesselIllustration.jsx'
+import VesselView3D from './components/VesselView3D.jsx'
 import './App.css'
 
 const CHAPTERS = [
@@ -35,6 +36,7 @@ export default function App() {
   const [presets, setPresets] = useState(FORM_PRESETS)
   const [chapter, setChapter] = useState('wall')
   const [archiveOpen, setArchiveOpen] = useState(false)
+  const [stageView, setStageView] = useState('solid')
 
   useEffect(() => {
     function onStorage(event) {
@@ -262,7 +264,31 @@ export default function App() {
         <div className="folio__stage">
           <div className="stage__rule" aria-hidden="true" />
           <h1 id={titleId}>{current.name.trim() || 'Untitled form'}</h1>
-          <VesselIllustration study={current} labelledBy={titleId} />
+          <div className="stage-view" role="tablist" aria-label="Stage view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={stageView === 'solid'}
+              className={stageView === 'solid' ? 'stage-view__button stage-view__button--on' : 'stage-view__button'}
+              onClick={() => setStageView('solid')}
+            >
+              3D
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={stageView === 'flat'}
+              className={stageView === 'flat' ? 'stage-view__button stage-view__button--on' : 'stage-view__button'}
+              onClick={() => setStageView('flat')}
+            >
+              Flat
+            </button>
+          </div>
+          {stageView === 'solid' ? (
+            <VesselView3D study={current} labelledBy={titleId} />
+          ) : (
+            <VesselIllustration study={current} labelledBy={titleId} />
+          )}
           <dl className="measures">
             <div>
               <dt>Height</dt>
@@ -282,8 +308,8 @@ export default function App() {
             </div>
           </dl>
           <p className="stage__caption">
-            Flat vector study · {getForm(current.form).label} · {curvePhrase(current.form, current.curve)} ·{' '}
-            {getFinish(current.finish).label}
+            {stageView === 'solid' ? '3D clay study' : 'Flat vector study'} · {getForm(current.form).label} ·{' '}
+            {curvePhrase(current.form, current.curve)} · {getFinish(current.finish).label}
           </p>
         </div>
       </section>
