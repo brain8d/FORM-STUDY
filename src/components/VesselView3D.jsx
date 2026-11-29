@@ -94,9 +94,18 @@ function frameCamera(camera, radius, height) {
   camera.lookAt(0, height * 0.04, 0)
 }
 
-function moveCameraWithTarget(camera, controls, nextTarget, minDistance, maxDistance) {
+function fitDistanceForBounds(camera, radius, height) {
+  const bound = Math.hypot(radius, height * 0.5)
+  const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov) / 2
+  const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect)
+  const limitingHalfFov = Math.min(verticalHalfFov, horizontalHalfFov)
+  return (bound / Math.sin(limitingHalfFov)) * 1.08
+}
+
+function moveCameraWithTarget(camera, controls, nextTarget, minDistance, maxDistance, fitDistance) {
   const offset = camera.position.clone().sub(controls.target)
-  const distance = Math.max(minDistance, Math.min(maxDistance, offset.length() || minDistance))
+  const preferredDistance = offset.length() || minDistance
+  const distance = Math.max(minDistance, Math.min(maxDistance, Math.max(preferredDistance, fitDistance)))
   controls.target.copy(nextTarget)
   camera.position.copy(nextTarget.clone().add(offset.setLength(distance)))
   camera.lookAt(nextTarget)
@@ -251,6 +260,7 @@ export default function VesselView3D({ study, labelledBy }) {
     api.plane.position.y = -study.height / 2 - 0.02
     const minDistance = Math.max(profileBounds.radius * 1.8, 8)
     const maxDistance = Math.max(profileBounds.radius * 7, 34)
+    const fitDistance = fitDistanceForBounds(api.camera, profileBounds.radius, study.height)
     api.controls.minDistance = minDistance
     api.controls.maxDistance = maxDistance
     moveCameraWithTarget(
@@ -259,6 +269,7 @@ export default function VesselView3D({ study, labelledBy }) {
       new THREE.Vector3(0, study.height * 0.04, 0),
       minDistance,
       maxDistance,
+      fitDistance,
     )
     api.controls.update()
 
