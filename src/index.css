@@ -1,12 +1,13 @@
 :root {
-  --paper: #f4efe6;
-  --paper-2: #ebe4d6;
-  --ink: #2a2622;
-  --mute: #6b645c;
-  --line: #d4cbbd;
-  --cobalt: #2c4a8c;
-  --terra: #c45c3e;
-  --white: #faf7f1;
+  --paper: #f6f0ed;
+  --paper-2: #ece1db;
+  --ink: #342a28;
+  --mute: #756764;
+  --line: #dccdc7;
+  --cobalt: #536d93;
+  --terra: #c76b57;
+  --white: #fcf8f6;
+  --stage: #ffffff;
   --serif: 'Cormorant Garamond', 'Iowan Old Style', Palatino, Georgia, serif;
   --sans: Outfit, 'Avenir Next', 'Segoe UI', sans-serif;
   --focus: 2px solid var(--cobalt);
