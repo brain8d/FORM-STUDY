@@ -407,20 +407,6 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.26), transparent 22%, transparent 78%, rgba(212, 203, 189, 0.16));
 }
 
-.turntable__hint {
-  position: absolute;
-  left: 50%;
-  bottom: 0.7rem;
-  transform: translateX(-50%);
-  padding: 0.18rem 0.45rem;
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--mute);
-  background: rgba(250, 247, 241, 0.8);
-  pointer-events: none;
-}
-
 .illustration__ground {
   stroke: var(--line);
   stroke-width: 1;

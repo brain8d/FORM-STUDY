@@ -130,8 +130,8 @@ export default function VesselView3D({ study, labelledBy }) {
     controls.autoRotate = false
     controls.minDistance = Math.max(profileBounds.radius * 1.8, 8)
     controls.maxDistance = Math.max(profileBounds.radius * 7, 34)
-    controls.maxPolarAngle = Math.PI * 0.48
-    controls.minPolarAngle = Math.PI * 0.16
+    controls.maxPolarAngle = Math.PI * 0.98
+    controls.minPolarAngle = Math.PI * 0.02
     controls.target.set(0, profileBounds.height * 0.04, 0)
 
     const hemi = new THREE.HemisphereLight('#fff9f1', '#b8a48b', 1.5)
@@ -261,7 +261,6 @@ export default function VesselView3D({ study, labelledBy }) {
       <div ref={hostRef} className="turntable">
         <canvas ref={canvasRef} className="turntable__canvas" />
         <div className="turntable__wash" aria-hidden="true" />
-        <p className="turntable__hint">3D clay study · drag to orbit</p>
       </div>
     </div>
   )
