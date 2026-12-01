@@ -88,7 +88,8 @@ function fitDistanceForBounds(camera, radius, height) {
   const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov) / 2
   const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect)
   const limitingHalfFov = Math.min(verticalHalfFov, horizontalHalfFov)
-  return (bound / Math.sin(limitingHalfFov)) * 1.08
+  // Extra margin so tall cylinders and flared bowls clear the stage chrome on phones.
+  return (bound / Math.sin(limitingHalfFov)) * 1.18
 }
 
 function moveCameraWithTarget(camera, controls, nextTarget, minDistance, maxDistance, fitDistance) {
