@@ -2,12 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { getFinish, getPalette } from '../constants.js'
-import { makeProfile } from '../geometry.js'
-
-function smoothstep(edge0, edge1, value) {
-  const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)))
-  return t * t * (3 - 2 * t)
-}
+import { makeLatheSilhouette, makeProfile } from '../geometry.js'
 
 function mixHex(from, to, amount) {
   const a = new THREE.Color(from)
@@ -15,56 +10,8 @@ function mixHex(from, to, amount) {
   return `#${a.lerp(b, amount).getHexString()}`
 }
 
-function makeOuterProfile(study, steps = 72) {
-  const radiusAt = makeProfile(study)
-  const height = study.height
-  const half = height / 2
-  const finish = getFinish(study.finish).id
-  const footRise = Math.max(0.45, height * 0.035)
-  const points = [new THREE.Vector2(Math.max(0.4, radiusAt(0) * 0.78), -half)]
-
-  for (let index = 0; index <= steps; index += 1) {
-    const t = index / steps
-    const y = -half + footRise + t * (height - footRise)
-    let radius = Math.max(0.18, radiusAt(t))
-    if (finish === 'ribbed') {
-      const fade = smoothstep(0.08, 0.28, t) * (1 - smoothstep(0.84, 0.98, t))
-      const rings = study.form === 'bowl' ? 6 : 9
-      radius += Math.sin(t * Math.PI * rings * 2) * 0.09 * fade
-    }
-    points.push(new THREE.Vector2(radius, y))
-  }
-
-  return points
-}
-
-function makeLatheSilhouette(study, steps = 72) {
-  const outer = makeOuterProfile(study, steps)
-  const top = outer[outer.length - 1]
-  const half = study.height / 2
-  const wall = Math.max(0.28, Math.min(0.95, Math.min(study.width, study.opening) * 0.05))
-  const floor = Math.max(0.5, Math.min(1.25, study.height * 0.08))
-  const insetTopY = top.y - Math.max(0.2, wall * 0.28)
-  const inner = []
-
-  for (let index = steps; index >= 0; index -= 1) {
-    const t = index / steps
-    const source = outer[index + 1]
-    const taper = smoothstep(0, 0.16, t)
-    const lip = smoothstep(0.88, 1, t)
-    const thickness = wall * (0.92 + lip * 0.42 - taper * 0.08)
-    const radius = Math.max(0.14, source.x - thickness)
-    const y = index === steps ? insetTopY : Math.max(-half + floor, source.y - floor * (1 - taper) * 0.18)
-    inner.push(new THREE.Vector2(radius, y))
-  }
-
-  return [
-    new THREE.Vector2(0, -half),
-    ...outer,
-    new THREE.Vector2(Math.max(0.16, top.x - wall * 0.58), insetTopY),
-    ...inner,
-    new THREE.Vector2(0, -half + floor),
-  ]
+function lathePoints(study, steps = 72) {
+  return makeLatheSilhouette(study, steps).map((point) => new THREE.Vector2(point.x, point.y))
 }
 
 function addSpeckles(geometry, palette) {
@@ -220,7 +167,7 @@ export default function VesselView3D({ study, labelledBy }) {
 
     const palette = getPalette(study.paletteId)
     const finish = getFinish(study.finish).id
-    const geometry = new THREE.LatheGeometry(makeLatheSilhouette(study), 112)
+    const geometry = new THREE.LatheGeometry(lathePoints(study), 112)
     geometry.computeVertexNormals()
 
     if (finish === 'speckled') addSpeckles(geometry, palette)

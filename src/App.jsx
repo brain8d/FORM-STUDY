@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { APP_NAME, DEFAULT_STUDY, FORM_PRESETS, getFinish, getForm } from './constants.js'
-import { curvePhrase, formatStudioValue, presentStudy } from './geometry.js'
+import {
+  curvePhrase,
+  formatStudioValue,
+  presentStudy,
+  seedProfileFromStudy,
+} from './geometry.js'
+import {
+  applyOpeningToProfile,
+  applyWidthToProfile,
+  deleteProfilePoint,
+  hasCustomProfile,
+  insertProfilePoint,
+  moveProfilePoint,
+  profileExtents,
+  profileFromPreset,
+  resetProfileToBaseline,
+} from './profile.js'
 import {
   STORAGE_KEY,
   createSavedStudy,
@@ -14,6 +30,8 @@ import FinishPicker from './components/FinishPicker.jsx'
 import FormPicker from './components/FormPicker.jsx'
 import Gallery from './components/Gallery.jsx'
 import PalettePicker from './components/PalettePicker.jsx'
+import ProfileCanvas from './components/ProfileCanvas.jsx'
+import ProfileEditor from './components/ProfileEditor.jsx'
 import StudyMeta from './components/StudyMeta.jsx'
 import VesselIllustration from './components/VesselIllustration.jsx'
 import VesselView3D from './components/VesselView3D.jsx'
@@ -22,9 +40,20 @@ import './App.css'
 const CHAPTERS = [
   { id: 'form', label: 'Form' },
   { id: 'wall', label: 'Wall' },
+  { id: 'profile', label: 'Profile' },
   { id: 'surface', label: 'Surface' },
   { id: 'note', label: 'Note' },
 ]
+
+function stashPreset(study) {
+  return {
+    height: study.height,
+    width: study.width,
+    opening: study.opening,
+    curve: study.curve,
+    profile: study.profile ?? null,
+  }
+}
 
 export default function App() {
   const titleId = useId()
@@ -37,6 +66,8 @@ export default function App() {
   const [chapter, setChapter] = useState('wall')
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [stageView, setStageView] = useState('solid')
+  const [selectedPointId, setSelectedPointId] = useState(null)
+  const [addMode, setAddMode] = useState(false)
 
   useEffect(() => {
     function onStorage(event) {
@@ -51,31 +82,182 @@ export default function App() {
 
   const current = useMemo(() => presentStudy(study), [study])
   const printable = sheetStudy ? presentStudy(sheetStudy) : current
+  const profileMode = chapter === 'profile'
+  const customProfile = hasCustomProfile(current)
+
+  const resolvedSelectedId = useMemo(() => {
+    if (!customProfile) return null
+    if (current.profile.points.some((point) => point.id === selectedPointId)) return selectedPointId
+    return current.profile.points[Math.floor(current.profile.points.length / 2)]?.id ?? null
+  }, [current.profile, customProfile, selectedPointId])
+
+  useEffect(() => {
+    function onKey(event) {
+      if (!profileMode || !customProfile) return
+      if (event.key !== 'Delete' && event.key !== 'Backspace') return
+      const tag = event.target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return
+      event.preventDefault()
+      handleDeleteSelected()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  function commitStudy(next) {
+    setStudy(presentStudy({ ...next, updatedAt: null }))
+  }
 
   function update(field, value) {
     setStatus('')
     if (field === 'form' && value !== current.form) {
       const nextPresets = {
         ...presets,
-        [current.form]: {
-          height: current.height,
-          width: current.width,
-          opening: current.opening,
-          curve: current.curve,
-        },
+        [current.form]: stashPreset(current),
       }
       setPresets(nextPresets)
-      setStudy(
-        presentStudy({
-          ...current,
-          form: value,
-          ...nextPresets[value],
-          updatedAt: null,
-        }),
-      )
+      const restored = nextPresets[value] ?? FORM_PRESETS[value] ?? stashPreset(current)
+      let nextStudy = {
+        ...current,
+        form: value,
+        height: restored.height,
+        width: restored.width,
+        opening: restored.opening,
+        curve: restored.curve,
+        profile: restored.profile ?? null,
+        updatedAt: null,
+      }
+      if (restored.profile) {
+        setStatus(`Restored custom profile for ${getForm(value).label}.`)
+      } else if (current.profile) {
+        const seeded = seedProfileFromStudy(nextStudy)
+        nextStudy = { ...nextStudy, profile: seeded }
+        setStatus(`Profile reseeded from ${getForm(value).label}.`)
+      }
+      setStudy(presentStudy(nextStudy))
+      setSelectedPointId(null)
       return
     }
+
+    if (field === 'width' && customProfile) {
+      const points = applyWidthToProfile(current.profile.points, value)
+      if (!points) return
+      const extents = profileExtents(points)
+      commitStudy({
+        ...current,
+        width: extents.width,
+        opening: extents.opening,
+        profile: { ...current.profile, points },
+      })
+      return
+    }
+
+    if (field === 'opening' && customProfile) {
+      const points = applyOpeningToProfile(current.profile.points, value)
+      if (!points) return
+      const extents = profileExtents(points)
+      commitStudy({
+        ...current,
+        width: Math.max(current.width, extents.width),
+        opening: extents.opening,
+        profile: { ...current.profile, points },
+      })
+      return
+    }
+
     setStudy((prev) => presentStudy({ ...prev, [field]: value, updatedAt: null }))
+  }
+
+  function ensureProfile() {
+    if (hasCustomProfile(current)) return
+    const profile = seedProfileFromStudy(current)
+    commitStudy({ ...current, profile })
+    setStatus('Profile seeded from the current form.')
+    setSelectedPointId(profile.points[Math.floor(profile.points.length / 2)]?.id ?? null)
+  }
+
+  function handleEnsureProfileChapter() {
+    if (!hasCustomProfile(current)) ensureProfile()
+  }
+
+  function handleResetProfile() {
+    if (!customProfile) return
+    const profile = resetProfileToBaseline(current.profile)
+    if (!profile) return
+    const extents = profileExtents(profile.points)
+    commitStudy({
+      ...current,
+      width: extents.width,
+      opening: extents.opening,
+      profile,
+    })
+    setStatus('Profile reset to the seeded silhouette.')
+  }
+
+  function handlePreset(presetId) {
+    const next = profileFromPreset(presetId)
+    if (!next) return
+    commitStudy({
+      ...current,
+      height: next.height,
+      width: next.width,
+      opening: next.opening,
+      curve: next.curve,
+      profile: next.profile,
+    })
+    setSelectedPointId(next.profile.points[Math.floor(next.profile.points.length / 2)]?.id ?? null)
+    setAddMode(false)
+    setStatus(`Loaded “${next.preset.label}”.`)
+  }
+
+  function handleMovePoint(pointId, t, r) {
+    if (!customProfile) return
+    const points = moveProfilePoint(current.profile.points, pointId, t, r)
+    if (!points) return
+    const extents = profileExtents(points)
+    commitStudy({
+      ...current,
+      width: extents.width,
+      opening: extents.opening,
+      profile: { ...current.profile, points },
+    })
+  }
+
+  function handleAddPoint(t, r) {
+    if (!customProfile) return
+    const points = insertProfilePoint(current.profile.points, t, r)
+    if (!points) return
+    const extents = profileExtents(points)
+    const created = points.find(
+      (point) => !current.profile.points.some((existing) => existing.id === point.id),
+    )
+    commitStudy({
+      ...current,
+      width: extents.width,
+      opening: extents.opening,
+      profile: { ...current.profile, points },
+    })
+    if (created) setSelectedPointId(created.id)
+    setAddMode(false)
+  }
+
+  function handleDeleteSelected() {
+    const pointId =
+      customProfile && current.profile.points.some((point) => point.id === selectedPointId)
+        ? selectedPointId
+        : current.profile?.points?.[Math.floor((current.profile?.points?.length || 0) / 2)]?.id
+    if (!customProfile || !pointId) return
+    const previousCount = current.profile.points.length
+    const points = deleteProfilePoint(current.profile.points, pointId)
+    if (!points || points.length === previousCount) return
+    const extents = profileExtents(points)
+    commitStudy({
+      ...current,
+      width: extents.width,
+      opening: extents.opening,
+      profile: { ...current.profile, points },
+    })
+    setSelectedPointId(points[Math.floor(points.length / 2)]?.id ?? null)
   }
 
   function saveArchive(next) {
@@ -116,12 +298,7 @@ export default function App() {
     setStudy(next)
     setPresets((prev) => ({
       ...prev,
-      [next.form]: {
-        height: next.height,
-        width: next.width,
-        opening: next.opening,
-        curve: next.curve,
-      },
+      [next.form]: stashPreset(next),
     }))
     setStatus(`Reopened “${next.name}”.`)
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -145,7 +322,25 @@ export default function App() {
     event.preventDefault()
     const id = order[next]
     setChapter(id)
+    if (id === 'profile' && !hasCustomProfile(current)) {
+      // Seed on first visit so the dual pane is immediately useful.
+      const profile = seedProfileFromStudy(current)
+      setStudy(presentStudy({ ...current, profile, updatedAt: null }))
+      setSelectedPointId(profile.points[Math.floor(profile.points.length / 2)]?.id ?? null)
+      setStatus('Profile seeded from the current form.')
+    }
     document.getElementById(`chapter-${id}`)?.focus()
+  }
+
+  function setChapterSafe(id) {
+    setChapter(id)
+    setArchiveOpen(false)
+    if (id === 'profile' && !hasCustomProfile(current)) {
+      const profile = seedProfileFromStudy(current)
+      setStudy(presentStudy({ ...current, profile, updatedAt: null }))
+      setSelectedPointId(profile.points[Math.floor(profile.points.length / 2)]?.id ?? null)
+      setStatus('Profile seeded from the current form.')
+    }
   }
 
   function handleDelete(id) {
@@ -155,6 +350,10 @@ export default function App() {
     if (sheetStudy?.id === id) setSheetStudy(null)
     setStudy((prev) => (prev.id === id ? presentStudy({ ...prev, id: null, createdAt: null, updatedAt: null }) : prev))
   }
+
+  const captionCurve = customProfile
+    ? 'Custom profile'
+    : curvePhrase(current.form, current.curve)
 
   return (
     <div className="page">
@@ -194,7 +393,7 @@ export default function App() {
                 aria-selected={selected}
                 aria-controls="studio-panel"
                 tabIndex={selected ? 0 : -1}
-                onClick={() => setChapter(item.id)}
+                onClick={() => setChapterSafe(item.id)}
               >
                 {item.label}
               </button>
@@ -214,7 +413,25 @@ export default function App() {
           {chapter === 'form' ? (
             <FormPicker value={current.form} onChange={(value) => update('form', value)} />
           ) : null}
-          {chapter === 'wall' ? <DimensionControls study={current} onChange={update} /> : null}
+          {chapter === 'wall' ? (
+            <DimensionControls study={current} onChange={update} customProfile={customProfile} />
+          ) : null}
+          {chapter === 'profile' ? (
+            <ProfileEditor
+              study={current}
+              selectedId={resolvedSelectedId}
+              addMode={addMode}
+              onToggleAddMode={() => {
+                handleEnsureProfileChapter()
+                setAddMode((value) => !value)
+              }}
+              onDeleteSelected={handleDeleteSelected}
+              onReset={handleResetProfile}
+              onPreset={handlePreset}
+              onChange={update}
+              onEnsureProfile={ensureProfile}
+            />
+          ) : null}
           {chapter === 'surface' ? (
             <>
               <PalettePicker value={current.paletteId} onChange={(value) => update('paletteId', value)} />
@@ -261,30 +478,45 @@ export default function App() {
         </div>
         </div>
 
-        <div className="folio__stage">
+        <div className={profileMode ? 'folio__stage folio__stage--profile' : 'folio__stage'}>
           <div className="stage__rule" aria-hidden="true" />
           <h1 id={titleId}>{current.name.trim() || 'Untitled form'}</h1>
-          <div className="stage-view" role="tablist" aria-label="Stage view">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={stageView === 'solid'}
-              className={stageView === 'solid' ? 'stage-view__button stage-view__button--on' : 'stage-view__button'}
-              onClick={() => setStageView('solid')}
-            >
-              3D
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={stageView === 'flat'}
-              className={stageView === 'flat' ? 'stage-view__button stage-view__button--on' : 'stage-view__button'}
-              onClick={() => setStageView('flat')}
-            >
-              Flat
-            </button>
-          </div>
-          {stageView === 'solid' ? (
+          {profileMode ? null : (
+            <div className="stage-view" role="tablist" aria-label="Stage view">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={stageView === 'solid'}
+                className={stageView === 'solid' ? 'stage-view__button stage-view__button--on' : 'stage-view__button'}
+                onClick={() => setStageView('solid')}
+              >
+                3D
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={stageView === 'flat'}
+                className={stageView === 'flat' ? 'stage-view__button stage-view__button--on' : 'stage-view__button'}
+                onClick={() => setStageView('flat')}
+              >
+                Flat
+              </button>
+            </div>
+          )}
+          {profileMode ? (
+            <div className="profile-stage">
+              <ProfileCanvas
+                study={current}
+                selectedId={resolvedSelectedId}
+                onSelect={setSelectedPointId}
+                onMovePoint={handleMovePoint}
+                onAddPoint={handleAddPoint}
+                addMode={addMode}
+                labelledBy={titleId}
+              />
+              <VesselView3D study={current} labelledBy={titleId} />
+            </div>
+          ) : stageView === 'solid' ? (
             <VesselView3D study={current} labelledBy={titleId} />
           ) : (
             <VesselIllustration study={current} labelledBy={titleId} />
@@ -308,8 +540,12 @@ export default function App() {
             </div>
           </dl>
           <p className="stage__caption">
-            {stageView === 'solid' ? '3D clay study' : 'Flat vector study'} · {getForm(current.form).label} ·{' '}
-            {curvePhrase(current.form, current.curve)} · {getFinish(current.finish).label}
+            {profileMode
+              ? 'Profile study'
+              : stageView === 'solid'
+                ? '3D clay study'
+                : 'Flat vector study'}{' '}
+            · {getForm(current.form).label} · {captionCurve} · {getFinish(current.finish).label}
           </p>
         </div>
       </section>
