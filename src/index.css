@@ -1,20 +1,23 @@
 :root {
-  --paper: #f4efe6;
-  --paper-2: #ebe4d6;
-  --ink: #2a2622;
-  --mute: #6b645c;
-  --line: #d4cbbd;
-  --cobalt: #2c4a8c;
-  --terra: #c45c3e;
-  --white: #faf7f1;
-  --serif: 'Cormorant Garamond', 'Iowan Old Style', Palatino, Georgia, serif;
-  --sans: Outfit, 'Avenir Next', 'Segoe UI', sans-serif;
+  --paper: #f3f6f8;
+  --paper-2: #e7edf1;
+  --ink: #23313a;
+  --mute: #66757e;
+  --line: #cfd9df;
+  --line-strong: #b8c5cf;
+  --cobalt: #3d5f90;
+  --terra: #c86a4d;
+  --white: #fbfdfe;
+  --stage: #ffffff;
+  --serif: 'Newsreader', 'Iowan Old Style', Palatino, Georgia, serif;
+  --sans: Inter, 'Avenir Next', 'Segoe UI', sans-serif;
   --focus: 2px solid var(--cobalt);
   --gap: clamp(1.25rem, 3vw, 2.5rem);
   color: var(--ink);
   background: var(--paper);
   font-family: var(--sans);
   font-size: 16px;
+  font-weight: 400;
   line-height: 1.5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -39,7 +42,7 @@ body {
 }
 
 ::selection {
-  background: #d5deef;
+  background: #d7e2ef;
   color: var(--ink);
 }
 
@@ -53,14 +56,6 @@ body {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-@media (min-width: 1240px) {
-  body {
-    background:
-      linear-gradient(90deg, transparent 47px, var(--line) 47px, var(--line) 48px, transparent 48px),
-      var(--paper);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -123,7 +118,8 @@ svg {
 .kicker {
   font-family: var(--sans);
   font-size: 0.72rem;
-  letter-spacing: 0.22em;
+  font-weight: 400;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--cobalt);
   margin-bottom: 0.45rem;
