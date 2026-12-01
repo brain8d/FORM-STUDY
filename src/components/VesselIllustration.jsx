@@ -1,30 +1,26 @@
 import { useId } from 'react'
-import { DIMENSIONS, getFinish, getForm, getPalette } from '../constants.js'
+import { DIMENSIONS, getForm } from '../constants.js'
 import { curvePhrase, formatStudioValue, getIllustration, getSpeckles } from '../geometry.js'
-
-function channel(hex, index) {
-  return Number.parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16)
-}
-
-function mixHex(from, to, amount) {
-  const mixed = [0, 1, 2].map((index) =>
-    Math.round(channel(from, index) + (channel(to, index) - channel(from, index)) * amount),
-  )
-  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`
-}
+import { mixHex, resolveMaterial } from '../materials/index.js'
 
 export default function VesselIllustration({ study, compact = false, labelledBy }) {
   const uid = useId().replace(/:/g, '')
   const descId = useId()
-  const palette = getPalette(study.paletteId)
+  const material = resolveMaterial(study)
+  const palette = material.colors
   const art = getIllustration(study, { crop: compact })
-  const speckles = study.finish === 'speckled' ? getSpeckles(study, art) : []
+  const speckles =
+    material.showSpeckling || material.surface.id === 'speckling'
+      ? getSpeckles(study, art, material.clayGrit > 0.2 ? 58 : 46)
+      : []
   const clipId = `formClip-${uid}`
   const shadeId = `shade-${uid}`
-  const matte = study.finish === 'matte'
-  const sheen = matte ? 0.12 : study.finish === 'ribbed' ? 0.2 : 0.3
-  const edge = matte ? 0.22 : 0.5
-  const light = matte ? 0.1 : 0.38
+  const matte = material.glaze.id === 'matte'
+  const glossy = material.glaze.id === 'glossy' || material.glaze.id === 'transparent'
+  const sheen = matte ? 0.1 : glossy ? 0.34 : 0.2
+  const edge = matte ? 0.2 : glossy ? 0.48 : 0.32
+  const light = matte ? 0.08 : glossy ? 0.4 : 0.22
+  const bodyOpacity = material.glaze.id === 'transparent' ? 0.78 : 1
 
   const stops = matte
     ? [
@@ -46,7 +42,7 @@ export default function VesselIllustration({ study, compact = false, labelledBy 
     `width ${formatStudioValue(study.width, DIMENSIONS.width.unit)},`,
     `opening ${formatStudioValue(study.opening, DIMENSIONS.opening.unit)},`,
     `${curvePhrase(study.form, study.curve).toLowerCase()}.`,
-    `${palette.name} palette, ${getFinish(study.finish).label.toLowerCase()} surface.`,
+    `${material.labels.clay}, ${material.labels.colour.toLowerCase()} ${material.labels.glaze.toLowerCase()}, ${material.labels.surface.toLowerCase()}.`,
     'Sketch proportions only, not a throwing plan or a firing prediction.',
   ].join(' ')
 
@@ -93,10 +89,14 @@ export default function VesselIllustration({ study, compact = false, labelledBy 
         />
 
         <path d={art.foot.d} fill={palette.clay} />
-        <path d={art.bodyPath} fill={`url(#${shadeId})`} />
+        <path d={art.bodyPath} fill={`url(#${shadeId})`} opacity={bodyOpacity} />
+
+        {material.glaze.id === 'transparent' ? (
+          <path d={art.bodyPath} fill={palette.clay} opacity="0.22" />
+        ) : null}
 
         <g clipPath={`url(#${clipId})`}>
-          {study.finish === 'ribbed'
+          {material.surface.id === 'horizontal-grooves'
             ? art.ribs.map((rib) => (
                 <ellipse
                   key={`${rib.cy.toFixed(2)}-${rib.rx.toFixed(2)}`}
@@ -106,12 +106,35 @@ export default function VesselIllustration({ study, compact = false, labelledBy 
                   ry={rib.ry}
                   fill="none"
                   stroke={palette.rim}
-                  strokeOpacity="0.45"
-                  strokeWidth="1.15"
+                  strokeOpacity="0.58"
+                  strokeWidth="1.35"
                 />
               ))
             : null}
-          {study.finish === 'speckled'
+          {material.surface.id === 'vertical-ribbing'
+            ? art.verticalRibs.map((rib, index) => (
+                <path
+                  key={index}
+                  d={rib.d}
+                  fill="none"
+                  stroke={palette.rim}
+                  strokeOpacity="0.38"
+                  strokeWidth="1.05"
+                />
+              ))
+            : null}
+          {material.surface.id === 'irregular' ? (
+            <path
+              d={art.highlightPath}
+              fill="none"
+              stroke={palette.rim}
+              strokeOpacity="0.2"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeDasharray="2 7 3 5 1 6"
+            />
+          ) : null}
+          {speckles.length
             ? speckles.map((dot, index) => (
                 <circle
                   key={index}
@@ -128,7 +151,7 @@ export default function VesselIllustration({ study, compact = false, labelledBy 
             fill="none"
             stroke="#faf7f1"
             strokeOpacity={sheen}
-            strokeWidth={matte ? 2 : 3.2}
+            strokeWidth={matte ? 2 : glossy ? 3.4 : 2.6}
             strokeLinecap="round"
           />
         </g>

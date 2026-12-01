@@ -1,4 +1,5 @@
-import { DIMENSIONS, DEFAULT_STUDY, getFinish, getForm, getPalette } from './constants.js'
+import { DIMENSIONS, DEFAULT_STUDY, getForm } from './constants.js'
+import { constrainMaterial, resolveMaterial } from './materials/index.js'
 import {
   constrainProfile,
   curveToTension,
@@ -132,8 +133,7 @@ export function constrainStudy(input = {}) {
     width: round1(width),
     opening: round1(opening),
     curve: round1(curve),
-    paletteId: getPalette(input.paletteId).id,
-    finish: getFinish(input.finish).id,
+    ...constrainMaterial(input),
     profile,
   }
 }
@@ -317,12 +317,17 @@ function profileSmoothstep(edge0, edge1, value) {
   return t * t * (3 - 2 * t)
 }
 
+function hashNoise(x, y, z = 0) {
+  const n = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453
+  return n - Math.floor(n)
+}
+
 // Outer meridian in centimetres as {x: radius, y} samples for LatheGeometry.
 export function makeOuterMeridian(study, steps = 72) {
   const radiusAt = makeProfile(study)
   const height = toNumber(study.height, DEFAULT_STUDY.height)
   const half = height / 2
-  const finish = getFinish(study.finish).id
+  const displacement = resolveMaterial(study).displacement
   const footRise = Math.max(0.45, height * 0.035)
   const points = [{ x: Math.max(0.4, radiusAt(0) * 0.78), y: -half }]
 
@@ -330,10 +335,15 @@ export function makeOuterMeridian(study, steps = 72) {
     const t = index / steps
     const y = -half + footRise + t * (height - footRise)
     let radius = Math.max(0.18, radiusAt(t))
-    if (finish === 'ribbed') {
-      const fade = profileSmoothstep(0.08, 0.28, t) * (1 - profileSmoothstep(0.84, 0.98, t))
-      const rings = getForm(study.form).id === 'bowl' ? 6 : 9
-      radius += Math.sin(t * Math.PI * rings * 2) * 0.09 * fade
+    const fade = profileSmoothstep(0.08, 0.28, t) * (1 - profileSmoothstep(0.84, 0.98, t))
+    if (displacement === 'horizontal') {
+      const rings = getForm(study.form).id === 'bowl' ? 7 : 10
+      radius += Math.sin(t * Math.PI * rings * 2) * 0.11 * fade
+    } else if (displacement === 'noise') {
+      const wobble =
+        (hashNoise(t * 18.2, study.width * 0.13) - 0.5) * 0.14 +
+        (hashNoise(t * 41.7, study.height * 0.07) - 0.5) * 0.06
+      radius += wobble * fade
     }
     points.push({ x: radius, y })
   }
@@ -384,7 +394,6 @@ export function seedProfileFromStudy(study, count = 11) {
       width: study.width,
       opening: study.opening,
       curve: study.curve,
-      finish: study.finish,
     },
     { parametric: true },
   )
@@ -430,6 +439,27 @@ function buildRibs(fn, top, footTop, form) {
       cy: y,
       rx: r * 0.97,
       ry: clamp(1.15 + r * 0.018, 1.15, 2.8),
+    })
+  }
+  return ribs
+}
+
+function buildVerticalRibs(fn, top, footTop, form) {
+  const count = form === 'bowl' ? 10 : 14
+  const ribs = []
+  for (let i = 0; i < count; i += 1) {
+    const across = (i + 0.5) / count
+    const side = across < 0.5 ? -1 : 1
+    const span = Math.abs(across - 0.5) * 2
+    const points = []
+    for (let step = 0; step <= 18; step += 1) {
+      const t = 0.08 + (step / 18) * 0.84
+      const y = footTop - t * (footTop - top)
+      const r = fn(t) * (0.18 + span * 0.72)
+      points.push([BOARD.cx + side * r, y])
+    }
+    ribs.push({
+      d: `M ${points[0][0].toFixed(2)} ${points[0][1].toFixed(2)}${lineThrough(points)}`,
     })
   }
   return ribs
@@ -517,6 +547,7 @@ export function getIllustration(study, options = {}) {
     },
     highlightPath: buildHighlight(fn, top, footTop),
     ribs: buildRibs(fn, top, footTop, study.form),
+    verticalRibs: buildVerticalRibs(fn, top, footTop, study.form),
     profile: fn,
   }
 }
