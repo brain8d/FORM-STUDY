@@ -2,12 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { getFinish, getPalette } from '../constants.js'
-import { makeProfile } from '../geometry.js'
-
-function smoothstep(edge0, edge1, value) {
-  const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)))
-  return t * t * (3 - 2 * t)
-}
+import { makeLatheSilhouette, makeProfile } from '../geometry.js'
 
 function mixHex(from, to, amount) {
   const a = new THREE.Color(from)
@@ -15,56 +10,8 @@ function mixHex(from, to, amount) {
   return `#${a.lerp(b, amount).getHexString()}`
 }
 
-function makeOuterProfile(study, steps = 72) {
-  const radiusAt = makeProfile(study)
-  const height = study.height
-  const half = height / 2
-  const finish = getFinish(study.finish).id
-  const footRise = Math.max(0.45, height * 0.035)
-  const points = [new THREE.Vector2(Math.max(0.4, radiusAt(0) * 0.78), -half)]
-
-  for (let index = 0; index <= steps; index += 1) {
-    const t = index / steps
-    const y = -half + footRise + t * (height - footRise)
-    let radius = Math.max(0.18, radiusAt(t))
-    if (finish === 'ribbed') {
-      const fade = smoothstep(0.08, 0.28, t) * (1 - smoothstep(0.84, 0.98, t))
-      const rings = study.form === 'bowl' ? 6 : 9
-      radius += Math.sin(t * Math.PI * rings * 2) * 0.09 * fade
-    }
-    points.push(new THREE.Vector2(radius, y))
-  }
-
-  return points
-}
-
-function makeLatheSilhouette(study, steps = 72) {
-  const outer = makeOuterProfile(study, steps)
-  const top = outer[outer.length - 1]
-  const half = study.height / 2
-  const wall = Math.max(0.28, Math.min(0.95, Math.min(study.width, study.opening) * 0.05))
-  const floor = Math.max(0.5, Math.min(1.25, study.height * 0.08))
-  const insetTopY = top.y - Math.max(0.2, wall * 0.28)
-  const inner = []
-
-  for (let index = steps; index >= 0; index -= 1) {
-    const t = index / steps
-    const source = outer[index + 1]
-    const taper = smoothstep(0, 0.16, t)
-    const lip = smoothstep(0.88, 1, t)
-    const thickness = wall * (0.92 + lip * 0.42 - taper * 0.08)
-    const radius = Math.max(0.14, source.x - thickness)
-    const y = index === steps ? insetTopY : Math.max(-half + floor, source.y - floor * (1 - taper) * 0.18)
-    inner.push(new THREE.Vector2(radius, y))
-  }
-
-  return [
-    new THREE.Vector2(0, -half),
-    ...outer,
-    new THREE.Vector2(Math.max(0.16, top.x - wall * 0.58), insetTopY),
-    ...inner,
-    new THREE.Vector2(0, -half + floor),
-  ]
+function lathePoints(study, steps = 72) {
+  return makeLatheSilhouette(study, steps).map((point) => new THREE.Vector2(point.x, point.y))
 }
 
 function addSpeckles(geometry, palette) {
@@ -111,10 +58,26 @@ function moveCameraWithTarget(camera, controls, nextTarget, minDistance, maxDist
   camera.lookAt(nextTarget)
 }
 
+function buildMaterial(finish, palette) {
+  return new THREE.MeshPhysicalMaterial({
+    color: finish === 'speckled' ? '#ffffff' : palette.glaze,
+    vertexColors: finish === 'speckled',
+    roughness: finish === 'matte' ? 0.94 : 0.5,
+    metalness: 0.02,
+    clearcoat: finish === 'matte' ? 0.04 : 0.72,
+    clearcoatRoughness: finish === 'matte' ? 0.86 : 0.2,
+    sheen: finish === 'matte' ? 0.08 : 0.24,
+    sheenRoughness: 0.56,
+    sheenColor: mixHex(palette.glaze, palette.rim, 0.4),
+  })
+}
+
 export default function VesselView3D({ study, labelledBy }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const apiRef = useRef(null)
+  const frameRef = useRef(0)
+  const lastFitRef = useRef({ radius: 0, height: 0 })
   const profileBounds = useMemo(() => {
     const radiusAt = makeProfile(study)
     let radius = Math.max(radiusAt(0), radiusAt(1))
@@ -179,6 +142,19 @@ export default function VesselView3D({ study, labelledBy }) {
     plane.receiveShadow = true
     scene.add(plane)
 
+    const vessel = new THREE.Mesh(new THREE.BufferGeometry(), buildMaterial('matte', getPalette(study.paletteId)))
+    vessel.castShadow = true
+    vessel.receiveShadow = false
+    scene.add(vessel)
+
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.05, 18, 120),
+      new THREE.MeshStandardMaterial({ color: '#56786a', roughness: 0.58, metalness: 0.02 }),
+    )
+    rim.rotation.x = Math.PI / 2
+    rim.castShadow = true
+    scene.add(rim)
+
     const resize = () => {
       const width = host.clientWidth || 1
       const height = host.clientHeight || 1
@@ -200,7 +176,8 @@ export default function VesselView3D({ study, labelledBy }) {
     }
     tick()
 
-    apiRef.current = { camera, controls, plane, renderer, scene }
+    apiRef.current = { camera, controls, plane, renderer, scene, vessel, rim }
+    lastFitRef.current = { radius: 0, height: 0 }
 
     return () => {
       active = false
@@ -208,6 +185,10 @@ export default function VesselView3D({ study, labelledBy }) {
       controls.dispose()
       plane.geometry.dispose()
       plane.material.dispose()
+      vessel.geometry.dispose()
+      vessel.material.dispose()
+      rim.geometry.dispose()
+      rim.material.dispose()
       renderer.dispose()
       apiRef.current = null
     }
@@ -218,70 +199,64 @@ export default function VesselView3D({ study, labelledBy }) {
     const api = apiRef.current
     if (!api) return undefined
 
-    const palette = getPalette(study.paletteId)
-    const finish = getFinish(study.finish).id
-    const geometry = new THREE.LatheGeometry(makeLatheSilhouette(study), 112)
-    geometry.computeVertexNormals()
+    cancelAnimationFrame(frameRef.current)
+    frameRef.current = requestAnimationFrame(() => {
+      const current = apiRef.current
+      if (!current) return
 
-    if (finish === 'speckled') addSpeckles(geometry, palette)
+      const palette = getPalette(study.paletteId)
+      const finish = getFinish(study.finish).id
+      const geometry = new THREE.LatheGeometry(lathePoints(study), 112)
+      geometry.computeVertexNormals()
+      if (finish === 'speckled') addSpeckles(geometry, palette)
 
-    const material = new THREE.MeshPhysicalMaterial({
-      color: finish === 'speckled' ? '#ffffff' : palette.glaze,
-      vertexColors: finish === 'speckled',
-      roughness: finish === 'matte' ? 0.94 : 0.5,
-      metalness: 0.02,
-      clearcoat: finish === 'matte' ? 0.04 : 0.72,
-      clearcoatRoughness: finish === 'matte' ? 0.86 : 0.2,
-      sheen: finish === 'matte' ? 0.08 : 0.24,
-      sheenRoughness: 0.56,
-      sheenColor: mixHex(palette.glaze, palette.rim, 0.4),
+      const previousGeometry = current.vessel.geometry
+      current.vessel.geometry = geometry
+      previousGeometry.dispose()
+
+      const nextMaterial = buildMaterial(finish, palette)
+      const previousMaterial = current.vessel.material
+      current.vessel.material = nextMaterial
+      previousMaterial.dispose()
+
+      const lipRadius = makeProfile(study)(1)
+      const previousRimGeometry = current.rim.geometry
+      current.rim.geometry = new THREE.TorusGeometry(Math.max(lipRadius - 0.06, 0.4), 0.05, 18, 120)
+      previousRimGeometry.dispose()
+      current.rim.material.color.set(palette.rim)
+      current.rim.position.y = study.height / 2 - 0.08
+
+      current.plane.scale.setScalar(Math.max(profileBounds.radius * 0.42, 1.4))
+      current.plane.position.y = -study.height / 2 - 0.02
+
+      const minDistance = Math.max(profileBounds.radius * 1.8, 8)
+      const maxDistance = Math.max(profileBounds.radius * 7, 34)
+      current.controls.minDistance = minDistance
+      current.controls.maxDistance = maxDistance
+
+      const previous = lastFitRef.current
+      const radiusDelta = Math.abs(profileBounds.radius - previous.radius) / Math.max(previous.radius, 1)
+      const heightChanged = Math.abs(profileBounds.height - previous.height) > 0.05
+      const needsFit = !previous.radius || heightChanged || radiusDelta > 0.18
+      if (needsFit) {
+        const fitDistance = fitDistanceForBounds(current.camera, profileBounds.radius, study.height)
+        moveCameraWithTarget(
+          current.camera,
+          current.controls,
+          new THREE.Vector3(0, study.height * 0.04, 0),
+          minDistance,
+          maxDistance,
+          fitDistance,
+        )
+        lastFitRef.current = { radius: profileBounds.radius, height: profileBounds.height }
+      } else {
+        current.controls.target.set(0, study.height * 0.04, 0)
+      }
+      current.controls.update()
     })
 
-    const vessel = new THREE.Mesh(geometry, material)
-    vessel.castShadow = true
-    vessel.receiveShadow = false
-    api.scene.add(vessel)
-
-    const lipRadius = makeProfile(study)(1)
-    const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(Math.max(lipRadius - 0.06, 0.4), 0.05, 18, 120),
-      new THREE.MeshStandardMaterial({
-        color: palette.rim,
-        roughness: 0.58,
-        metalness: 0.02,
-      }),
-    )
-    rim.rotation.x = Math.PI / 2
-    rim.position.y = study.height / 2 - 0.08
-    rim.castShadow = true
-    api.scene.add(rim)
-
-    api.plane.scale.setScalar(Math.max(profileBounds.radius * 0.42, 1.4))
-    api.plane.position.y = -study.height / 2 - 0.02
-    const minDistance = Math.max(profileBounds.radius * 1.8, 8)
-    const maxDistance = Math.max(profileBounds.radius * 7, 34)
-    const fitDistance = fitDistanceForBounds(api.camera, profileBounds.radius, study.height)
-    api.controls.minDistance = minDistance
-    api.controls.maxDistance = maxDistance
-    moveCameraWithTarget(
-      api.camera,
-      api.controls,
-      new THREE.Vector3(0, study.height * 0.04, 0),
-      minDistance,
-      maxDistance,
-      fitDistance,
-    )
-    api.controls.update()
-
-    return () => {
-      api.scene.remove(vessel)
-      api.scene.remove(rim)
-      geometry.dispose()
-      material.dispose()
-      rim.geometry.dispose()
-      rim.material.dispose()
-    }
-  }, [profileBounds.radius, study])
+    return () => cancelAnimationFrame(frameRef.current)
+  }, [profileBounds.height, profileBounds.radius, study])
 
   return (
     <div className="plate plate--3d" aria-labelledby={labelledBy}>
