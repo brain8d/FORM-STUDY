@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { getForm, getPalette } from '../constants.js'
+import { getForm } from '../constants.js'
+import { getColour, getGlaze } from '../materials/index.js'
 import VesselIllustration from './VesselIllustration.jsx'
 
 function formatDate(iso) {
@@ -40,7 +41,8 @@ export default function Gallery({ studies, notice, onOpen, onDelete, onSheet, em
         <ul className="gallery__list">
           {studies.map((study) => {
             const form = getForm(study.form)
-            const palette = getPalette(study.paletteId)
+            const colour = getColour(study.colourId)
+            const glaze = getGlaze(study.glaze)
             const titleId = `study-${study.id}`
             const confirming = pendingId === study.id
             return (
@@ -52,7 +54,7 @@ export default function Gallery({ studies, notice, onOpen, onDelete, onSheet, em
                   <p className="card__date">{formatDate(study.updatedAt)}</p>
                   <h3 id={titleId}>{study.name}</h3>
                   <p className="card__meta">
-                    {form.label} · {palette.name} · {study.finish}
+                    {form.label} · {colour.id === 'custom' ? 'Custom' : colour.label} · {glaze.label}
                   </p>
                   {study.note ? <p className="card__note">{study.note}</p> : null}
                   {confirming ? (

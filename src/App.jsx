@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
-import { APP_NAME, DEFAULT_STUDY, FORM_PRESETS, getFinish, getForm } from './constants.js'
+import { APP_NAME, DEFAULT_STUDY, FORM_PRESETS, getForm } from './constants.js'
 import {
   curvePhrase,
   formatStudioValue,
   presentStudy,
   seedProfileFromStudy,
 } from './geometry.js'
+import { materialCaption } from './materials/index.js'
 import {
   applyOpeningToProfile,
   applyWidthToProfile,
@@ -25,10 +26,9 @@ import {
   untitledName,
 } from './storage.js'
 import DesignSheet, { SheetPage } from './components/DesignSheet.jsx'
-import FinishPicker from './components/FinishPicker.jsx'
 import FormPicker from './components/FormPicker.jsx'
 import Gallery from './components/Gallery.jsx'
-import PalettePicker from './components/PalettePicker.jsx'
+import MaterialsLab from './components/MaterialsLab.jsx'
 import ProfileCanvas from './components/ProfileCanvas.jsx'
 import ProfileEditor from './components/ProfileEditor.jsx'
 import StudyMeta from './components/StudyMeta.jsx'
@@ -170,6 +170,20 @@ export default function App() {
     }
 
     setStudy((prev) => presentStudy({ ...prev, [field]: value, updatedAt: null }))
+  }
+
+  function updateMaterial(partial) {
+    setStatus('')
+    setStudy((prev) => presentStudy({ ...prev, ...partial, updatedAt: null }))
+  }
+
+  function applyMaterialRecipe(entry) {
+    updateMaterial({
+      clayBody: entry.clayBody,
+      glaze: entry.glaze,
+      surface: entry.surface,
+      colourId: entry.colourId,
+    })
   }
 
   function ensureProfile() {
@@ -450,10 +464,12 @@ export default function App() {
             />
           ) : null}
           {chapter === 'surface' ? (
-            <>
-              <PalettePicker value={current.paletteId} onChange={(value) => update('paletteId', value)} />
-              <FinishPicker value={current.finish} onChange={(value) => update('finish', value)} />
-            </>
+            <MaterialsLab
+              study={current}
+              onChange={update}
+              onChangeMany={updateMaterial}
+              onApplyRecipe={applyMaterialRecipe}
+            />
           ) : null}
           {chapter === 'note' ? (
             <StudyMeta
@@ -572,7 +588,7 @@ export default function App() {
                 : stageView === 'solid'
                   ? '3D clay study'
                   : 'Flat vector study'}{' '}
-              · {getForm(current.form).label} · {captionCurve} · {getFinish(current.finish).label}
+              · {getForm(current.form).label} · {captionCurve} · {materialCaption(current)}
             </p>
           </details>
           {profileMode ? (

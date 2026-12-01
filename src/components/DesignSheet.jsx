@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
-import { APP_NAME, DIMENSIONS, getFinish, getForm, getPalette } from '../constants.js'
+import { APP_NAME, DIMENSIONS, getForm } from '../constants.js'
 import { curvePhrase, formatStudioValue } from '../geometry.js'
+import { resolveMaterial } from '../materials/index.js'
 import VesselIllustration from './VesselIllustration.jsx'
 
 function formatDate(iso) {
@@ -12,8 +13,7 @@ function formatDate(iso) {
 
 export function SheetPage({ study, titleId }) {
   const form = getForm(study.form)
-  const palette = getPalette(study.paletteId)
-  const finish = getFinish(study.finish)
+  const material = resolveMaterial(study)
   const headingId = titleId || 'design-sheet-title'
 
   return (
@@ -54,27 +54,34 @@ export function SheetPage({ study, titleId }) {
             </dd>
           </div>
           <div>
-            <dt>Palette</dt>
+            <dt>Clay body</dt>
             <dd>
-              {palette.name}
-              <span>{palette.note}</span>
+              {material.labels.clay}
+              <span>{material.clay.note}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Glaze</dt>
+            <dd>
+              {material.labels.colour} · {material.labels.glaze}
+              <span>{material.glaze.note}</span>
             </dd>
           </div>
           <div>
             <dt>Surface</dt>
             <dd>
-              {finish.label}
-              <span>{finish.description}</span>
+              {material.labels.surface}
+              <span>{material.surface.note}</span>
             </dd>
           </div>
         </dl>
       </div>
 
       <div className="sheet__swatches" aria-hidden="true">
-        <span style={{ background: palette.clay }} />
-        <span style={{ background: palette.glaze }} />
-        <span style={{ background: palette.interior }} />
-        <span style={{ background: palette.rim }} />
+        <span style={{ background: material.colors.clay }} />
+        <span style={{ background: material.colors.glaze }} />
+        <span style={{ background: material.colors.interior }} />
+        <span style={{ background: material.colors.rim }} />
       </div>
 
       <section className="sheet__note">
