@@ -25,7 +25,6 @@ import {
   untitledName,
 } from './storage.js'
 import DesignSheet, { SheetPage } from './components/DesignSheet.jsx'
-import DimensionControls from './components/DimensionControls.jsx'
 import FinishPicker from './components/FinishPicker.jsx'
 import FormPicker from './components/FormPicker.jsx'
 import Gallery from './components/Gallery.jsx'
@@ -40,7 +39,6 @@ import './App.css'
 const CHAPTERS = [
   { id: 'form', label: 'Form' },
   { id: 'wall', label: 'Wall' },
-  { id: 'profile', label: 'Profile' },
   { id: 'surface', label: 'Surface' },
   { id: 'note', label: 'Note' },
 ]
@@ -68,6 +66,7 @@ export default function App() {
   const [stageView, setStageView] = useState('solid')
   const [selectedPointId, setSelectedPointId] = useState(null)
   const [addMode, setAddMode] = useState(false)
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false)
 
   useEffect(() => {
     function onStorage(event) {
@@ -82,7 +81,7 @@ export default function App() {
 
   const current = useMemo(() => presentStudy(study), [study])
   const printable = sheetStudy ? presentStudy(sheetStudy) : current
-  const profileMode = chapter === 'profile'
+  const profileMode = chapter === 'wall' && profileEditorOpen
   const customProfile = hasCustomProfile(current)
 
   const resolvedSelectedId = useMemo(() => {
@@ -131,7 +130,7 @@ export default function App() {
       }
       if (restored.profile) {
         setStatus(`Restored custom profile for ${getForm(value).label}.`)
-      } else if (chapter === 'profile') {
+      } else if (profileEditorOpen) {
         const seeded = seedProfileFromStudy(nextStudy)
         nextStudy = { ...nextStudy, profile: seeded }
         setStatus(`Profile seeded from ${getForm(value).label}.`)
@@ -174,15 +173,24 @@ export default function App() {
   }
 
   function ensureProfile() {
-    if (hasCustomProfile(current)) return
+    if (hasCustomProfile(current)) return current.profile
     const profile = seedProfileFromStudy(current)
     commitStudy({ ...current, profile })
     setStatus('Profile seeded from the current form.')
     setSelectedPointId(profile.points[Math.floor(profile.points.length / 2)]?.id ?? null)
+    return profile
   }
 
-  function handleEnsureProfileChapter() {
-    if (!hasCustomProfile(current)) ensureProfile()
+  function handleToggleProfileEditor() {
+    if (profileEditorOpen) {
+      setProfileEditorOpen(false)
+      setAddMode(false)
+      setStatus('Profile editor closed.')
+      return
+    }
+    ensureProfile()
+    setProfileEditorOpen(true)
+    setStatus('Profile editor open.')
   }
 
   function handleResetProfile() {
@@ -334,26 +342,13 @@ export default function App() {
     else return
     event.preventDefault()
     const id = order[next]
-    setChapter(id)
-    if (id === 'profile' && !hasCustomProfile(current)) {
-      // Seed on first visit so the dual pane is immediately useful.
-      const profile = seedProfileFromStudy(current)
-      setStudy(presentStudy({ ...current, profile, updatedAt: null }))
-      setSelectedPointId(profile.points[Math.floor(profile.points.length / 2)]?.id ?? null)
-      setStatus('Profile seeded from the current form.')
-    }
+    setChapterSafe(id)
     document.getElementById(`chapter-${id}`)?.focus()
   }
 
   function setChapterSafe(id) {
     setChapter(id)
     setArchiveOpen(false)
-    if (id === 'profile' && !hasCustomProfile(current)) {
-      const profile = seedProfileFromStudy(current)
-      setStudy(presentStudy({ ...current, profile, updatedAt: null }))
-      setSelectedPointId(profile.points[Math.floor(profile.points.length / 2)]?.id ?? null)
-      setStatus('Profile seeded from the current form.')
-    }
   }
 
   function handleDelete(id) {
@@ -431,15 +426,14 @@ export default function App() {
             <FormPicker value={current.form} onChange={(value) => update('form', value)} />
           ) : null}
           {chapter === 'wall' ? (
-            <DimensionControls study={current} onChange={update} customProfile={customProfile} />
-          ) : null}
-          {chapter === 'profile' ? (
             <ProfileEditor
               study={current}
               selectedId={resolvedSelectedId}
               addMode={addMode}
+              editorOpen={profileEditorOpen}
+              onToggleEditor={handleToggleProfileEditor}
               onToggleAddMode={() => {
-                handleEnsureProfileChapter()
+                ensureProfile()
                 setAddMode((value) => !value)
               }}
               onDeleteSelected={handleDeleteSelected}
@@ -447,7 +441,6 @@ export default function App() {
               onClearProfile={handleClearProfile}
               onPreset={handlePreset}
               onChange={update}
-              onEnsureProfile={ensureProfile}
             />
           ) : null}
           {chapter === 'surface' ? (

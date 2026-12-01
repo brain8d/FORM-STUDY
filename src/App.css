@@ -184,7 +184,7 @@
 
 .folio__chapters {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-bottom: 0;
 }
 
@@ -1215,6 +1215,7 @@ legend {
 
 .profile-editor__row button,
 .profile-editor__primary,
+.profile-editor__secondary,
 .profile-editor__preset {
   border: 1px solid var(--ink);
   background: transparent;
@@ -1235,7 +1236,7 @@ legend {
 }
 
 .profile-editor__toggle--on,
-.profile-editor__primary {
+.profile-editor__primary--on {
   background: var(--ink);
   color: var(--paper);
 }
@@ -1248,11 +1249,8 @@ legend {
 }
 
 .profile-editor__secondary {
-  border: 1px solid var(--line);
-  background: transparent;
+  border-color: var(--line);
   color: var(--mute);
-  font: inherit;
-  cursor: pointer;
 }
 
 .profile-editor__secondary:hover {
@@ -1397,7 +1395,7 @@ legend {
   }
 
   .folio__chapters {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .folio__chapters button {
