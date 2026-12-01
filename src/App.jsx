@@ -117,6 +117,8 @@ export default function App() {
       }
       setPresets(nextPresets)
       const restored = nextPresets[value] ?? FORM_PRESETS[value] ?? stashPreset(current)
+      // Preserve form recipes: restore a stashed custom profile only when one exists.
+      // Otherwise return to the parametric form preset (curve morph still works).
       let nextStudy = {
         ...current,
         form: value,
@@ -129,13 +131,16 @@ export default function App() {
       }
       if (restored.profile) {
         setStatus(`Restored custom profile for ${getForm(value).label}.`)
-      } else if (current.profile) {
+      } else if (chapter === 'profile') {
         const seeded = seedProfileFromStudy(nextStudy)
         nextStudy = { ...nextStudy, profile: seeded }
-        setStatus(`Profile reseeded from ${getForm(value).label}.`)
+        setStatus(`Profile seeded from ${getForm(value).label}.`)
+      } else {
+        setStatus(`Loaded ${getForm(value).label} proportions.`)
       }
       setStudy(presentStudy(nextStudy))
       setSelectedPointId(null)
+      setAddMode(false)
       return
     }
 
@@ -192,6 +197,14 @@ export default function App() {
       profile,
     })
     setStatus('Profile reset to the seeded silhouette.')
+  }
+
+  function handleClearProfile() {
+    if (!customProfile) return
+    commitStudy({ ...current, profile: null })
+    setSelectedPointId(null)
+    setAddMode(false)
+    setStatus(`Returned to the ${getForm(current.form).label} form recipe.`)
   }
 
   function handlePreset(presetId) {
@@ -427,6 +440,7 @@ export default function App() {
               }}
               onDeleteSelected={handleDeleteSelected}
               onReset={handleResetProfile}
+              onClearProfile={handleClearProfile}
               onPreset={handlePreset}
               onChange={update}
               onEnsureProfile={ensureProfile}

@@ -41,6 +41,11 @@ export default function ProfileCanvas({
   const dragScaleRef = useRef(null)
   const [size, setSize] = useState({ width: 420, height: 520 })
   const [frozenMaxR, setFrozenMaxR] = useState(null)
+  const [heldMaxR, setHeldMaxR] = useState(0)
+  const baselineKey = study.profile?.baseline
+    ? `${study.height}|${study.profile.baseline.map((point) => `${point.t}:${point.r}`).join('|')}`
+    : `none|${study.height}`
+  const [frameKey, setFrameKey] = useState(baselineKey)
 
   useEffect(() => {
     const node = svgRef.current?.parentElement
@@ -67,7 +72,17 @@ export default function ProfileCanvas({
     }
     return peak * 1.18
   }, [points, study.opening, study.width])
-  const maxR = frozenMaxR ?? liveMaxR
+
+  // Expand-only framing while editing; reset when the seeded baseline / height changes.
+  if (frameKey !== baselineKey) {
+    setFrameKey(baselineKey)
+    setHeldMaxR(liveMaxR)
+    setFrozenMaxR(null)
+  } else if (liveMaxR > heldMaxR) {
+    setHeldMaxR(liveMaxR)
+  }
+
+  const maxR = frozenMaxR ?? Math.max(heldMaxR, liveMaxR)
 
   const polyline = useMemo(() => {
     if (!hasCustomProfile(study) || !points) {
@@ -116,22 +131,27 @@ export default function ProfileCanvas({
 
   function onPointerMove(event) {
     if (!dragRef.current || !svgRef.current) return
+    const scale = dragScaleRef.current ?? maxR
     const next = unmapPoint(
       event.clientX,
       event.clientY,
       svgRef.current,
       study.height,
-      dragScaleRef.current ?? maxR,
+      scale,
       size.width,
       size.height,
     )
-    onMovePoint?.(dragRef.current, next.t, next.r)
+    // Keep the handle inside the frozen frame so release does not reframe the plot.
+    const maxDragR = Math.max(0.4, scale / 1.18)
+    onMovePoint?.(dragRef.current, next.t, Math.min(next.r, maxDragR))
   }
 
   function endDrag(event) {
     if (!dragRef.current) return
+    const scale = dragScaleRef.current
     dragRef.current = null
     dragScaleRef.current = null
+    if (scale != null) setHeldMaxR(scale)
     setFrozenMaxR(null)
     try {
       event.currentTarget.releasePointerCapture?.(event.pointerId)

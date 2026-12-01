@@ -58,10 +58,26 @@ function moveCameraWithTarget(camera, controls, nextTarget, minDistance, maxDist
   camera.lookAt(nextTarget)
 }
 
+function buildMaterial(finish, palette) {
+  return new THREE.MeshPhysicalMaterial({
+    color: finish === 'speckled' ? '#ffffff' : palette.glaze,
+    vertexColors: finish === 'speckled',
+    roughness: finish === 'matte' ? 0.94 : 0.5,
+    metalness: 0.02,
+    clearcoat: finish === 'matte' ? 0.04 : 0.72,
+    clearcoatRoughness: finish === 'matte' ? 0.86 : 0.2,
+    sheen: finish === 'matte' ? 0.08 : 0.24,
+    sheenRoughness: 0.56,
+    sheenColor: mixHex(palette.glaze, palette.rim, 0.4),
+  })
+}
+
 export default function VesselView3D({ study, labelledBy }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const apiRef = useRef(null)
+  const frameRef = useRef(0)
+  const lastFitRef = useRef({ radius: 0, height: 0 })
   const profileBounds = useMemo(() => {
     const radiusAt = makeProfile(study)
     let radius = Math.max(radiusAt(0), radiusAt(1))
@@ -126,6 +142,19 @@ export default function VesselView3D({ study, labelledBy }) {
     plane.receiveShadow = true
     scene.add(plane)
 
+    const vessel = new THREE.Mesh(new THREE.BufferGeometry(), buildMaterial('matte', getPalette(study.paletteId)))
+    vessel.castShadow = true
+    vessel.receiveShadow = false
+    scene.add(vessel)
+
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.05, 18, 120),
+      new THREE.MeshStandardMaterial({ color: '#56786a', roughness: 0.58, metalness: 0.02 }),
+    )
+    rim.rotation.x = Math.PI / 2
+    rim.castShadow = true
+    scene.add(rim)
+
     const resize = () => {
       const width = host.clientWidth || 1
       const height = host.clientHeight || 1
@@ -147,7 +176,8 @@ export default function VesselView3D({ study, labelledBy }) {
     }
     tick()
 
-    apiRef.current = { camera, controls, plane, renderer, scene }
+    apiRef.current = { camera, controls, plane, renderer, scene, vessel, rim }
+    lastFitRef.current = { radius: 0, height: 0 }
 
     return () => {
       active = false
@@ -155,6 +185,10 @@ export default function VesselView3D({ study, labelledBy }) {
       controls.dispose()
       plane.geometry.dispose()
       plane.material.dispose()
+      vessel.geometry.dispose()
+      vessel.material.dispose()
+      rim.geometry.dispose()
+      rim.material.dispose()
       renderer.dispose()
       apiRef.current = null
     }
@@ -165,70 +199,64 @@ export default function VesselView3D({ study, labelledBy }) {
     const api = apiRef.current
     if (!api) return undefined
 
-    const palette = getPalette(study.paletteId)
-    const finish = getFinish(study.finish).id
-    const geometry = new THREE.LatheGeometry(lathePoints(study), 112)
-    geometry.computeVertexNormals()
+    cancelAnimationFrame(frameRef.current)
+    frameRef.current = requestAnimationFrame(() => {
+      const current = apiRef.current
+      if (!current) return
 
-    if (finish === 'speckled') addSpeckles(geometry, palette)
+      const palette = getPalette(study.paletteId)
+      const finish = getFinish(study.finish).id
+      const geometry = new THREE.LatheGeometry(lathePoints(study), 112)
+      geometry.computeVertexNormals()
+      if (finish === 'speckled') addSpeckles(geometry, palette)
 
-    const material = new THREE.MeshPhysicalMaterial({
-      color: finish === 'speckled' ? '#ffffff' : palette.glaze,
-      vertexColors: finish === 'speckled',
-      roughness: finish === 'matte' ? 0.94 : 0.5,
-      metalness: 0.02,
-      clearcoat: finish === 'matte' ? 0.04 : 0.72,
-      clearcoatRoughness: finish === 'matte' ? 0.86 : 0.2,
-      sheen: finish === 'matte' ? 0.08 : 0.24,
-      sheenRoughness: 0.56,
-      sheenColor: mixHex(palette.glaze, palette.rim, 0.4),
+      const previousGeometry = current.vessel.geometry
+      current.vessel.geometry = geometry
+      previousGeometry.dispose()
+
+      const nextMaterial = buildMaterial(finish, palette)
+      const previousMaterial = current.vessel.material
+      current.vessel.material = nextMaterial
+      previousMaterial.dispose()
+
+      const lipRadius = makeProfile(study)(1)
+      const previousRimGeometry = current.rim.geometry
+      current.rim.geometry = new THREE.TorusGeometry(Math.max(lipRadius - 0.06, 0.4), 0.05, 18, 120)
+      previousRimGeometry.dispose()
+      current.rim.material.color.set(palette.rim)
+      current.rim.position.y = study.height / 2 - 0.08
+
+      current.plane.scale.setScalar(Math.max(profileBounds.radius * 0.42, 1.4))
+      current.plane.position.y = -study.height / 2 - 0.02
+
+      const minDistance = Math.max(profileBounds.radius * 1.8, 8)
+      const maxDistance = Math.max(profileBounds.radius * 7, 34)
+      current.controls.minDistance = minDistance
+      current.controls.maxDistance = maxDistance
+
+      const previous = lastFitRef.current
+      const radiusDelta = Math.abs(profileBounds.radius - previous.radius) / Math.max(previous.radius, 1)
+      const heightChanged = Math.abs(profileBounds.height - previous.height) > 0.05
+      const needsFit = !previous.radius || heightChanged || radiusDelta > 0.18
+      if (needsFit) {
+        const fitDistance = fitDistanceForBounds(current.camera, profileBounds.radius, study.height)
+        moveCameraWithTarget(
+          current.camera,
+          current.controls,
+          new THREE.Vector3(0, study.height * 0.04, 0),
+          minDistance,
+          maxDistance,
+          fitDistance,
+        )
+        lastFitRef.current = { radius: profileBounds.radius, height: profileBounds.height }
+      } else {
+        current.controls.target.set(0, study.height * 0.04, 0)
+      }
+      current.controls.update()
     })
 
-    const vessel = new THREE.Mesh(geometry, material)
-    vessel.castShadow = true
-    vessel.receiveShadow = false
-    api.scene.add(vessel)
-
-    const lipRadius = makeProfile(study)(1)
-    const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(Math.max(lipRadius - 0.06, 0.4), 0.05, 18, 120),
-      new THREE.MeshStandardMaterial({
-        color: palette.rim,
-        roughness: 0.58,
-        metalness: 0.02,
-      }),
-    )
-    rim.rotation.x = Math.PI / 2
-    rim.position.y = study.height / 2 - 0.08
-    rim.castShadow = true
-    api.scene.add(rim)
-
-    api.plane.scale.setScalar(Math.max(profileBounds.radius * 0.42, 1.4))
-    api.plane.position.y = -study.height / 2 - 0.02
-    const minDistance = Math.max(profileBounds.radius * 1.8, 8)
-    const maxDistance = Math.max(profileBounds.radius * 7, 34)
-    const fitDistance = fitDistanceForBounds(api.camera, profileBounds.radius, study.height)
-    api.controls.minDistance = minDistance
-    api.controls.maxDistance = maxDistance
-    moveCameraWithTarget(
-      api.camera,
-      api.controls,
-      new THREE.Vector3(0, study.height * 0.04, 0),
-      minDistance,
-      maxDistance,
-      fitDistance,
-    )
-    api.controls.update()
-
-    return () => {
-      api.scene.remove(vessel)
-      api.scene.remove(rim)
-      geometry.dispose()
-      material.dispose()
-      rim.geometry.dispose()
-      rim.material.dispose()
-    }
-  }, [profileBounds.radius, study])
+    return () => cancelAnimationFrame(frameRef.current)
+  }, [profileBounds.height, profileBounds.radius, study])
 
   return (
     <div className="plate plate--3d" aria-labelledby={labelledBy}>

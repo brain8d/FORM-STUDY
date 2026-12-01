@@ -198,6 +198,34 @@ function paddedPoints(points) {
   return [head, ...points, tail]
 }
 
+function linearRadiusAt(points, t) {
+  if (t <= points[0].t) return points[0].r
+  for (let i = 1; i < points.length; i += 1) {
+    const prev = points[i - 1]
+    const next = points[i]
+    if (t <= next.t) {
+      const span = Math.max(1e-6, next.t - prev.t)
+      const local = clamp((t - prev.t) / span, 0, 1)
+      return prev.r + (next.r - prev.r) * local
+    }
+  }
+  return points[points.length - 1].r
+}
+
+function clampSampleRadius(r, points, t) {
+  const linear = linearRadiusAt(points, t)
+  const band = Math.max(0.35, Math.abs(linear) * 0.22)
+  let minR = points[0].r
+  let maxR = points[0].r
+  for (const point of points) {
+    minR = Math.min(minR, point.r)
+    maxR = Math.max(maxR, point.r)
+  }
+  const lo = Math.max(PROFILE_MIN_RADIUS, minR - band * 0.25)
+  const hi = maxR + band
+  return clamp(r, lo, hi)
+}
+
 export function sampleCustomPolyline(points, tension = 0.5, steps = SAMPLE_STEPS) {
   const normalized = normalizeProfilePoints(points)
   if (!normalized) return []
@@ -205,18 +233,7 @@ export function sampleCustomPolyline(points, tension = 0.5, steps = SAMPLE_STEPS
     const line = []
     for (let index = 0; index <= steps; index += 1) {
       const t = index / steps
-      let r = normalized[normalized.length - 1].r
-      for (let i = 1; i < normalized.length; i += 1) {
-        const prev = normalized[i - 1]
-        const next = normalized[i]
-        if (t <= next.t) {
-          const span = Math.max(1e-6, next.t - prev.t)
-          const local = clamp((t - prev.t) / span, 0, 1)
-          r = prev.r + (next.r - prev.r) * local
-          break
-        }
-      }
-      line.push({ t, r: Math.max(PROFILE_MIN_RADIUS, r) })
+      line.push({ t, r: Math.max(PROFILE_MIN_RADIUS, linearRadiusAt(normalized, t)) })
     }
     return line
   }
@@ -243,7 +260,8 @@ export function sampleCustomPolyline(points, tension = 0.5, steps = SAMPLE_STEPS
     // Blend toward linear when tension is low.
     const curvedR = catmullRom(p0.r, p1.r, p2.r, p3.r, u, 1)
     const linearR = p1.r + (p2.r - p1.r) * u
-    const r = linearR + (curvedR - linearR) * tension
+    const blended = linearR + (curvedR - linearR) * tension
+    const r = clampSampleRadius(blended, normalized, tTarget)
     samples.push({ t: tTarget, r: Math.max(PROFILE_MIN_RADIUS, r) })
   }
   return samples
@@ -471,6 +489,25 @@ export const PROFILE_PRESETS = [
       { t: 0.75, r: 11.6 },
       { t: 0.9, r: 10.4 },
       { t: 1, r: 10.8 },
+    ],
+  },
+  {
+    id: 'organic',
+    label: 'Organic flask',
+    description: 'An uneven silhouette with a low belly and soft waist.',
+    height: 24,
+    curve: 7,
+    points: [
+      { t: 0, r: 2.8 },
+      { t: 0.08, r: 3.6 },
+      { t: 0.22, r: 6.9 },
+      { t: 0.34, r: 8.4 },
+      { t: 0.48, r: 7.1 },
+      { t: 0.58, r: 5.2 },
+      { t: 0.7, r: 4.4 },
+      { t: 0.82, r: 5.6 },
+      { t: 0.92, r: 4.1 },
+      { t: 1, r: 3.4 },
     ],
   },
 ]

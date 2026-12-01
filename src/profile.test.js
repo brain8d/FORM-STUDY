@@ -129,12 +129,17 @@ describe('point editing', () => {
 })
 
 describe('presets and study constraint', () => {
-  it('builds studies from profile presets', () => {
-    const next = profileFromPreset('amphora')
-    expect(next.profile.points[0].t).toBe(0)
-    expect(next.height).toBeGreaterThan(0)
-    const study = presentStudy({ ...DEFAULT_STUDY, ...next })
-    expect(study.profile.points.length).toBeGreaterThanOrEqual(PROFILE_MIN_POINTS)
+  it('builds studies from profile presets including organic flask', () => {
+    for (const id of ['amphora', 'open-bowl', 'organic', 'planter']) {
+      const next = profileFromPreset(id)
+      expect(next.profile.points[0].t).toBe(0)
+      expect(next.height).toBeGreaterThan(0)
+      const study = presentStudy({ ...DEFAULT_STUDY, ...next })
+      expect(study.profile.points.length).toBeGreaterThanOrEqual(PROFILE_MIN_POINTS)
+      const silhouette = makeLatheSilhouette(study, 36)
+      expect(silhouette[0].x).toBe(0)
+      expect(silhouette.every((point) => point.x >= 0 && Number.isFinite(point.y))).toBe(true)
+    }
   })
 
   it('repairs corrupt profiles inside constrainStudy', () => {

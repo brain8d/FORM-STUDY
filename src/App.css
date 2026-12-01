@@ -1217,10 +1217,24 @@ legend {
   color: var(--paper);
 }
 
-.profile-editor__primary {
+.profile-editor__primary,
+.profile-editor__secondary {
   width: 100%;
   padding: 0.55rem 0.7rem;
   margin-top: 0.25rem;
+}
+
+.profile-editor__secondary {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile-editor__secondary:hover {
+  border-color: var(--cobalt);
+  color: var(--ink);
 }
 
 .profile-editor__preset-grid {

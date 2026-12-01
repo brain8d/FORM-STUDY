@@ -15,6 +15,7 @@ export default function ProfileEditor({
   onToggleAddMode,
   onDeleteSelected,
   onReset,
+  onClearProfile,
   onPreset,
   onChange,
   onEnsureProfile,
@@ -63,10 +64,16 @@ export default function ProfileEditor({
           </button>
         </div>
 
+        {custom ? (
+          <button type="button" className="profile-editor__secondary" onClick={onClearProfile}>
+            Use {getForm(study.form).label.toLowerCase()} recipe
+          </button>
+        ) : null}
+
         <p className="field-note">
           {custom
             ? `${count} control points · ${PROFILE_MIN_POINTS}–${PROFILE_MAX_POINTS} allowed`
-            : 'Seed a profile to begin editing the wall.'}
+            : 'Seed a profile to begin editing the wall. Form presets stay available until you customise.'}
         </p>
       </fieldset>
 

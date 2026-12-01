@@ -349,14 +349,20 @@ export function makeLatheSilhouette(study, steps = 72) {
   const floor = Math.max(0.5, Math.min(1.25, study.height * 0.08))
   const insetTopY = top.y - Math.max(0.2, wall * 0.28)
   const inner = []
+  let previousInner = Math.max(0.14, top.x - wall)
 
   for (let index = steps; index >= 0; index -= 1) {
     const t = index / steps
     const source = outer[index + 1]
     const taper = profileSmoothstep(0, 0.16, t)
     const lip = profileSmoothstep(0.88, 1, t)
-    const thickness = wall * (0.92 + lip * 0.42 - taper * 0.08)
-    const radius = Math.max(0.14, source.x - thickness)
+    // Keep wall thickness below ~42% of local outer radius so necks stay hollow.
+    const localCap = Math.max(0.12, source.x * 0.42)
+    const thickness = Math.min(localCap, wall * (0.92 + lip * 0.42 - taper * 0.08))
+    let radius = Math.max(0.14, source.x - thickness)
+    // Soften sharp inward steps that can fold the lathe path.
+    if (radius > previousInner * 1.35) radius = previousInner * 1.35
+    previousInner = radius
     const y = index === steps ? insetTopY : Math.max(-half + floor, source.y - floor * (1 - taper) * 0.18)
     inner.push({ x: radius, y })
   }
@@ -364,7 +370,7 @@ export function makeLatheSilhouette(study, steps = 72) {
   return [
     { x: 0, y: -half },
     ...outer,
-    { x: Math.max(0.16, top.x - wall * 0.58), y: insetTopY },
+    { x: Math.max(0.16, Math.min(top.x - Math.min(wall * 0.58, top.x * 0.35), previousInner + 0.02)), y: insetTopY },
     ...inner,
     { x: 0, y: -half + floor },
   ]
