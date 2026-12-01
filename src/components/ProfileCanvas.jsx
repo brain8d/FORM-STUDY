@@ -3,24 +3,32 @@ import { DIMENSIONS } from '../constants.js'
 import { curveToTension, hasCustomProfile, sampleCustomPolyline } from '../profile.js'
 import { makeProfile } from '../geometry.js'
 
-const PAD = { top: 28, right: 28, bottom: 36, left: 52 }
+const PAD_WIDE = { top: 28, right: 28, bottom: 36, left: 52 }
+const PAD_MID = { top: 24, right: 18, bottom: 30, left: 40 }
+const PAD_NARROW = { top: 18, right: 12, bottom: 26, left: 32 }
 
-function mapPoint(t, r, height, maxR, width, svgHeight) {
-  const plotW = width - PAD.left - PAD.right
-  const plotH = svgHeight - PAD.top - PAD.bottom
-  const x = PAD.left + (r / maxR) * plotW
-  const y = PAD.top + (1 - t) * plotH
+function padForWidth(width) {
+  if (width < 280) return PAD_NARROW
+  if (width < 380) return PAD_MID
+  return PAD_WIDE
+}
+
+function mapPoint(t, r, height, maxR, width, svgHeight, pad) {
+  const plotW = width - pad.left - pad.right
+  const plotH = svgHeight - pad.top - pad.bottom
+  const x = pad.left + (r / maxR) * plotW
+  const y = pad.top + (1 - t) * plotH
   return { x, y }
 }
 
-function unmapPoint(clientX, clientY, svg, height, maxR, width, svgHeight) {
+function unmapPoint(clientX, clientY, svg, height, maxR, width, svgHeight, pad) {
   const rect = svg.getBoundingClientRect()
   const x = ((clientX - rect.left) / rect.width) * width
   const y = ((clientY - rect.top) / rect.height) * svgHeight
-  const plotW = width - PAD.left - PAD.right
-  const plotH = svgHeight - PAD.top - PAD.bottom
-  const r = ((x - PAD.left) / plotW) * maxR
-  const t = 1 - (y - PAD.top) / plotH
+  const plotW = width - pad.left - pad.right
+  const plotH = svgHeight - pad.top - pad.bottom
+  const r = ((x - pad.left) / plotW) * maxR
+  const t = 1 - (y - pad.top) / plotH
   return {
     t: Math.min(1, Math.max(0, t)),
     r: Math.min(DIMENSIONS.opening.max / 2, Math.max(0.18, r)),
@@ -40,12 +48,14 @@ export default function ProfileCanvas({
   const dragRef = useRef(null)
   const dragScaleRef = useRef(null)
   const [size, setSize] = useState({ width: 420, height: 520 })
+  const [coarsePointer, setCoarsePointer] = useState(false)
   const [frozenMaxR, setFrozenMaxR] = useState(null)
   const [heldMaxR, setHeldMaxR] = useState(0)
   const baselineKey = study.profile?.baseline
     ? `${study.height}|${study.profile.baseline.map((point) => `${point.t}:${point.r}`).join('|')}`
     : `none|${study.height}`
   const [frameKey, setFrameKey] = useState(baselineKey)
+  const pad = useMemo(() => padForWidth(size.width), [size.width])
 
   useEffect(() => {
     const node = svgRef.current?.parentElement
@@ -53,14 +63,27 @@ export default function ProfileCanvas({
     const sync = () => {
       const rect = node.getBoundingClientRect()
       setSize({
-        width: Math.max(280, Math.floor(rect.width)),
-        height: Math.max(360, Math.floor(rect.height)),
+        width: Math.max(200, Math.floor(rect.width)),
+        height: Math.max(160, Math.floor(rect.height)),
       })
     }
     sync()
     const observer = new ResizeObserver(sync)
     observer.observe(node)
     return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined
+    const media = window.matchMedia('(pointer: coarse)')
+    const sync = () => setCoarsePointer(media.matches)
+    sync()
+    media.addEventListener?.('change', sync)
+    media.addListener?.(sync)
+    return () => {
+      media.removeEventListener?.('change', sync)
+      media.removeListener?.(sync)
+    }
   }, [])
 
   const points = study.profile?.points
@@ -83,6 +106,8 @@ export default function ProfileCanvas({
   }
 
   const maxR = frozenMaxR ?? Math.max(heldMaxR, liveMaxR)
+  const pointRadius = coarsePointer ? { idle: 9, selected: 11 } : { idle: 5.5, selected: 7 }
+  const hitRadius = coarsePointer ? 18 : 14
 
   const polyline = useMemo(() => {
     if (!hasCustomProfile(study) || !points) {
@@ -101,23 +126,23 @@ export default function ProfileCanvas({
     if (!polyline.length) return ''
     return polyline
       .map((sample, index) => {
-        const { x, y } = mapPoint(sample.t, sample.r, study.height, maxR, size.width, size.height)
+        const { x, y } = mapPoint(sample.t, sample.r, study.height, maxR, size.width, size.height, pad)
         return `${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`
       })
       .join(' ')
-  }, [maxR, polyline, size.height, size.width, study.height])
+  }, [maxR, pad, polyline, size.height, size.width, study.height])
 
   const mirrorD = useMemo(() => {
     if (!polyline.length) return ''
-    const axisX = PAD.left
+    const axisX = pad.left
     return polyline
       .map((sample, index) => {
-        const { x, y } = mapPoint(sample.t, sample.r, study.height, maxR, size.width, size.height)
+        const { x, y } = mapPoint(sample.t, sample.r, study.height, maxR, size.width, size.height, pad)
         const mx = axisX - (x - axisX)
         return `${index === 0 ? 'M' : 'L'} ${mx.toFixed(2)} ${y.toFixed(2)}`
       })
       .join(' ')
-  }, [maxR, polyline, size.height, size.width, study.height])
+  }, [maxR, pad, polyline, size.height, size.width, study.height])
 
   function beginDrag(event, pointId) {
     event.preventDefault()
@@ -140,6 +165,7 @@ export default function ProfileCanvas({
       scale,
       size.width,
       size.height,
+      pad,
     )
     // Keep the handle inside the frozen frame so release does not reframe the plot.
     const maxDragR = Math.max(0.4, scale / 1.18)
@@ -171,6 +197,7 @@ export default function ProfileCanvas({
       maxR,
       size.width,
       size.height,
+      pad,
     )
     onAddPoint?.(next.t, next.r)
   }
@@ -186,13 +213,14 @@ export default function ProfileCanvas({
       maxR,
       size.width,
       size.height,
+      pad,
     )
     onAddPoint?.(next.t, next.r)
   }
 
-  const axisX = PAD.left
-  const topY = PAD.top
-  const bottomY = size.height - PAD.bottom
+  const axisX = pad.left
+  const topY = pad.top
+  const bottomY = size.height - pad.bottom
 
   return (
     <div className="profile-canvas" aria-labelledby={labelledBy}>
@@ -218,24 +246,24 @@ export default function ProfileCanvas({
           x2={axisX}
           y2={bottomY}
         />
-        <text className="profile-canvas__label" x={axisX + 8} y={topY - 10}>
+        <text className="profile-canvas__label" x={axisX + 8} y={topY - 8}>
           Lip
         </text>
-        <text className="profile-canvas__label" x={axisX + 8} y={bottomY + 22}>
+        <text className="profile-canvas__label" x={axisX + 8} y={bottomY + 18}>
           Foot · axis
         </text>
         <path className="profile-canvas__mirror" d={mirrorD} fill="none" />
         <path className="profile-canvas__curve" d={pathD} fill="none" />
         {(points ?? []).map((point) => {
-          const { x, y } = mapPoint(point.t, point.r, study.height, maxR, size.width, size.height)
+          const { x, y } = mapPoint(point.t, point.r, study.height, maxR, size.width, size.height, pad)
           const selected = point.id === selectedId
           return (
             <g key={point.id} className="profile-canvas__handle">
               <circle
-                className={selected ? 'profile-canvas__point profile-canvas__point--on' : 'profile-canvas__point'}
+                className="profile-canvas__hit"
                 cx={x}
                 cy={y}
-                r={selected ? 7 : 5.5}
+                r={hitRadius}
                 tabIndex={0}
                 role="button"
                 aria-label={`Profile point at height ${(point.t * 100).toFixed(0)} percent, radius ${point.r.toFixed(1)} centimetres`}
@@ -255,12 +283,19 @@ export default function ProfileCanvas({
                   onMovePoint?.(point.id, nextT, nextR)
                 }}
               />
+              <circle
+                className={selected ? 'profile-canvas__point profile-canvas__point--on' : 'profile-canvas__point'}
+                cx={x}
+                cy={y}
+                r={selected ? pointRadius.selected : pointRadius.idle}
+                aria-hidden="true"
+              />
             </g>
           )
         })}
       </svg>
       <p className="profile-canvas__hint">
-        Drag handles to reshape. Double-click the curve to add a point. Select a point and press Delete to remove it.
+        Drag handles to reshape. Use Add point, then tap the curve. Select a point and tap Delete point to remove it.
       </p>
     </div>
   )
