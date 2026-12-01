@@ -1,4 +1,5 @@
-import { DIMENSIONS, DEFAULT_STUDY, getFinish, getForm, getPalette } from './constants.js'
+import { DIMENSIONS, DEFAULT_STUDY, getForm } from './constants.js'
+import { constrainMaterial } from './materials/index.js'
 
 // Flat study geometry for the drawing board.
 // Centimetres here are sketch units. They do not describe shrinkage, wall thickness, or firing.
@@ -108,8 +109,7 @@ export function constrainStudy(input = {}) {
     width: round1(width),
     opening: round1(opening),
     curve: round1(curve),
-    paletteId: getPalette(input.paletteId).id,
-    finish: getFinish(input.finish).id,
+    ...constrainMaterial(input),
   }
 }
 
@@ -314,6 +314,27 @@ function buildRibs(fn, top, footTop, form) {
   return ribs
 }
 
+function buildVerticalRibs(fn, top, footTop, form) {
+  const count = form === 'bowl' ? 10 : 14
+  const ribs = []
+  for (let i = 0; i < count; i += 1) {
+    const across = (i + 0.5) / count
+    const side = across < 0.5 ? -1 : 1
+    const span = Math.abs(across - 0.5) * 2
+    const points = []
+    for (let step = 0; step <= 18; step += 1) {
+      const t = 0.08 + (step / 18) * 0.84
+      const y = footTop - t * (footTop - top)
+      const r = fn(t) * (0.18 + span * 0.72)
+      points.push([BOARD.cx + side * r, y])
+    }
+    ribs.push({
+      d: `M ${points[0][0].toFixed(2)} ${points[0][1].toFixed(2)}${lineThrough(points)}`,
+    })
+  }
+  return ribs
+}
+
 export function getIllustration(study, options = {}) {
   const heightPx = study.height * PX
   const halfW = (study.width * PX) / 2
@@ -389,6 +410,7 @@ export function getIllustration(study, options = {}) {
     },
     highlightPath: buildHighlight(fn, top, footTop),
     ribs: buildRibs(fn, top, footTop, study.form),
+    verticalRibs: buildVerticalRibs(fn, top, footTop, study.form),
     profile: fn,
   }
 }
