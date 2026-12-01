@@ -1,21 +1,23 @@
 :root {
-  --paper: #f6f0ed;
-  --paper-2: #ece1db;
-  --ink: #342a28;
-  --mute: #756764;
-  --line: #dccdc7;
-  --cobalt: #536d93;
-  --terra: #c76b57;
-  --white: #fcf8f6;
+  --paper: #f3f6f8;
+  --paper-2: #e7edf1;
+  --ink: #23313a;
+  --mute: #66757e;
+  --line: #cfd9df;
+  --line-strong: #b8c5cf;
+  --cobalt: #3d5f90;
+  --terra: #c86a4d;
+  --white: #fbfdfe;
   --stage: #ffffff;
-  --serif: 'Cormorant Garamond', 'Iowan Old Style', Palatino, Georgia, serif;
-  --sans: Outfit, 'Avenir Next', 'Segoe UI', sans-serif;
+  --serif: 'Newsreader', 'Iowan Old Style', Palatino, Georgia, serif;
+  --sans: Inter, 'Avenir Next', 'Segoe UI', sans-serif;
   --focus: 2px solid var(--cobalt);
   --gap: clamp(1.25rem, 3vw, 2.5rem);
   color: var(--ink);
   background: var(--paper);
   font-family: var(--sans);
   font-size: 16px;
+  font-weight: 400;
   line-height: 1.5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -40,7 +42,7 @@ body {
 }
 
 ::selection {
-  background: #d5deef;
+  background: #d7e2ef;
   color: var(--ink);
 }
 
@@ -124,7 +126,8 @@ svg {
 .kicker {
   font-family: var(--sans);
   font-size: 0.72rem;
-  letter-spacing: 0.22em;
+  font-weight: 400;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--cobalt);
   margin-bottom: 0.45rem;
