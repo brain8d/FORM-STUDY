@@ -58,14 +58,6 @@ body {
   border: 0;
 }
 
-@media (min-width: 1240px) {
-  body {
-    background:
-      linear-gradient(90deg, transparent 47px, var(--line) 47px, var(--line) 48px, transparent 48px),
-      var(--paper);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
