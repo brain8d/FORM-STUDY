@@ -100,17 +100,32 @@ function Slider({ field, value, min, max, onChange, describedBy, valueText }) {
   )
 }
 
-export default function DimensionControls({ study, onChange }) {
+export default function DimensionControls({
+  study,
+  onChange,
+  customProfile = false,
+  openingLimitsOverride = null,
+  curveNoteText = null,
+  curvePhraseText = null,
+  compactNote = null,
+}) {
   const form = getForm(study.form)
-  const opening = openingLimits(study.form, study.width)
+  const opening = openingLimitsOverride ?? openingLimits(study.form, study.width, { custom: customProfile })
+  const phrase = curvePhraseText ?? curvePhrase(study.form, study.curve, { custom: customProfile })
+  const note = curveNoteText ?? curveNote(study.form, study.curve, { custom: customProfile })
 
   return (
     <fieldset className="dims">
       <legend>Studio proportions</legend>
       <p className="field-note">
-        These centimetres belong to the drawing. They are sketch proportions, not a
-        throwing measure or a kiln prediction.
+        {compactNote ||
+          'These centimetres belong to the drawing. They are sketch proportions, not a throwing measure or a kiln prediction.'}
       </p>
+      {customProfile ? (
+        <p className="field-note field-note--accent">
+          Custom profile active — width and opening track the silhouette.
+        </p>
+      ) : null}
       <Slider
         field="height"
         value={study.height}
@@ -133,8 +148,9 @@ export default function DimensionControls({ study, onChange }) {
         onChange={onChange}
       />
       <p className="field-note">
-        {form.openingNote} On this {form.label.toLowerCase()} the opening runs from{' '}
-        {opening.min.toFixed(1)} to {opening.max.toFixed(1)} cm.
+        {customProfile
+          ? `Opening runs from ${opening.min.toFixed(1)} to ${opening.max.toFixed(1)} cm while a custom profile is active.`
+          : `${form.openingNote} On this ${form.label.toLowerCase()} the opening runs from ${opening.min.toFixed(1)} to ${opening.max.toFixed(1)} cm.`}
       </p>
       <Slider
         field="curve"
@@ -143,10 +159,10 @@ export default function DimensionControls({ study, onChange }) {
         max={DIMENSIONS.curve.max}
         onChange={onChange}
         describedBy="curve-note"
-        valueText={`${study.curve.toFixed(1)}, ${curvePhrase(study.form, study.curve)}`}
+        valueText={`${study.curve.toFixed(1)}, ${phrase}`}
       />
       <p id="curve-note" className="field-note">
-        {curveNote(study.form, study.curve)}
+        {note}
       </p>
     </fieldset>
   )

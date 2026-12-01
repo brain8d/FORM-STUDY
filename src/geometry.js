@@ -1,5 +1,13 @@
 import { DIMENSIONS, DEFAULT_STUDY, getForm } from './constants.js'
-import { constrainMaterial } from './materials/index.js'
+import { constrainMaterial, resolveMaterial } from './materials/index.js'
+import {
+  constrainProfile,
+  curveToTension,
+  hasCustomProfile,
+  profileExtents,
+  sampleCustomProfile,
+  seedProfileFromRadiusFn,
+} from './profile.js'
 
 // Flat study geometry for the drawing board.
 // Centimetres here are sketch units. They do not describe shrinkage, wall thickness, or firing.
@@ -51,7 +59,7 @@ function mixFrames(frames, t) {
   return frames[frames.length - 1].r
 }
 
-export function openingLimits(form, width) {
+export function openingLimits(form, width, options = {}) {
   const safeWidth = clamp(
     toNumber(width, DEFAULT_STUDY.width),
     DIMENSIONS.width.min,
@@ -59,8 +67,12 @@ export function openingLimits(form, width) {
   )
   let min
   let max
-  // The mouth may flare past the body. Only the narrow end is tied to the form.
-  if (form === 'bowl') {
+  // Custom profiles need freer mouths; use the vessel-like lower bound.
+  if (options.custom) {
+    min = Math.max(DIMENSIONS.opening.min, safeWidth * 0.12)
+    max = DIMENSIONS.opening.max
+  } else if (form === 'bowl') {
+    // The mouth may flare past the body. Only the narrow end is tied to the form.
     min = safeWidth * 0.62
     max = DIMENSIONS.opening.max
   } else if (form === 'cylinder') {
@@ -77,24 +89,36 @@ export function openingLimits(form, width) {
   return { min, max }
 }
 
-export function constrainOpening(form, width, opening) {
-  const limits = openingLimits(form, width)
+export function constrainOpening(form, width, opening, options = {}) {
+  const limits = openingLimits(form, width, options)
   return clamp(toNumber(opening, DEFAULT_STUDY.opening), limits.min, limits.max)
 }
 
 export function constrainStudy(input = {}) {
   const form = getForm(input.form).id
+  const profile = constrainProfile(input.profile)
   const height = clamp(
     toNumber(input.height, DEFAULT_STUDY.height),
     DIMENSIONS.height.min,
     DIMENSIONS.height.max,
   )
-  const width = clamp(
+  let width = clamp(
     toNumber(input.width, DEFAULT_STUDY.width),
     DIMENSIONS.width.min,
     DIMENSIONS.width.max,
   )
-  const opening = constrainOpening(form, width, input.opening)
+  let opening = toNumber(input.opening, DEFAULT_STUDY.opening)
+
+  if (profile) {
+    const extents = profileExtents(profile.points)
+    // Prefer explicit width/opening when provided; otherwise derive from silhouette.
+    if (!Number.isFinite(Number(input.width))) width = extents.width
+    if (!Number.isFinite(Number(input.opening))) opening = extents.opening
+    opening = constrainOpening(form, width, opening, { custom: true })
+  } else {
+    opening = constrainOpening(form, width, opening)
+  }
+
   const curve = clamp(
     toNumber(input.curve, defaultCurve(form)),
     DIMENSIONS.curve.min,
@@ -110,6 +134,7 @@ export function constrainStudy(input = {}) {
     opening: round1(opening),
     curve: round1(curve),
     ...constrainMaterial(input),
+    profile,
   }
 }
 
@@ -117,7 +142,15 @@ function defaultCurve(form) {
   return form === 'cylinder' ? 0 : 10
 }
 
-export function curvePhrase(form, value) {
+export function curvePhrase(form, value, options = {}) {
+  if (options.custom) {
+    const curve = toNumber(value, 0)
+    if (curve <= -6) return 'Tight segments'
+    if (curve < -0.5) return 'Firmer polyline'
+    if (curve <= 0.5) return 'Balanced spline'
+    if (curve < 6) return 'Soft spline'
+    return 'Full spline'
+  }
   const curve = toNumber(value, defaultCurve(form))
   if (form === 'cylinder' && Math.abs(curve) <= 0.5) return 'Straight wall'
   if (curve <= -6) return 'Reverse taper'
@@ -127,7 +160,11 @@ export function curvePhrase(form, value) {
   return 'Gathered'
 }
 
-export function curveNote(form, value) {
+export function curveNote(form, value, options = {}) {
+  if (options.custom) {
+    const here = curvePhrase(form, value, { custom: true })
+    return `${here}. With a custom profile, Curve sets spline tension. Below zero the wall stays closer to the control polyline. Above zero the silhouette rounds between points.`
+  }
   const here = curvePhrase(form, value)
   if (form === 'cylinder') {
     return `${here}. Zero holds a straight wall. Below zero the wall leans outward. Above zero a belly softens into the wall.`
@@ -264,10 +301,103 @@ function radiusFn(form, halfW, halfO, curve) {
 
 // Radius of the wall from foot (t = 0) to lip (t = 1).
 // Width and opening are diameters in the same units the caller uses.
-export function makeProfile(study) {
+// Custom profiles always return centimetre radii regardless of caller scaling.
+export function makeProfile(study, options = {}) {
+  if (!options.parametric && hasCustomProfile(study)) {
+    const tension = curveToTension(study.curve)
+    return sampleCustomProfile(study.profile.points, tension)
+  }
   const halfW = toNumber(study.width, DEFAULT_STUDY.width) / 2
   const halfO = toNumber(study.opening, DEFAULT_STUDY.opening) / 2
   return radiusFn(getForm(study.form).id, halfW, halfO, study.curve)
+}
+
+function profileSmoothstep(edge0, edge1, value) {
+  const t = clamp((value - edge0) / (edge1 - edge0), 0, 1)
+  return t * t * (3 - 2 * t)
+}
+
+function hashNoise(x, y, z = 0) {
+  const n = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453
+  return n - Math.floor(n)
+}
+
+// Outer meridian in centimetres as {x: radius, y} samples for LatheGeometry.
+export function makeOuterMeridian(study, steps = 72) {
+  const radiusAt = makeProfile(study)
+  const height = toNumber(study.height, DEFAULT_STUDY.height)
+  const half = height / 2
+  const displacement = resolveMaterial(study).displacement
+  const footRise = Math.max(0.45, height * 0.035)
+  const points = [{ x: Math.max(0.4, radiusAt(0) * 0.78), y: -half }]
+
+  for (let index = 0; index <= steps; index += 1) {
+    const t = index / steps
+    const y = -half + footRise + t * (height - footRise)
+    let radius = Math.max(0.18, radiusAt(t))
+    const fade = profileSmoothstep(0.08, 0.28, t) * (1 - profileSmoothstep(0.84, 0.98, t))
+    if (displacement === 'horizontal') {
+      const rings = getForm(study.form).id === 'bowl' ? 7 : 10
+      radius += Math.sin(t * Math.PI * rings * 2) * 0.11 * fade
+    } else if (displacement === 'noise') {
+      const wobble =
+        (hashNoise(t * 18.2, study.width * 0.13) - 0.5) * 0.14 +
+        (hashNoise(t * 41.7, study.height * 0.07) - 0.5) * 0.06
+      radius += wobble * fade
+    }
+    points.push({ x: radius, y })
+  }
+
+  return points
+}
+
+export function makeLatheSilhouette(study, steps = 72) {
+  const outer = makeOuterMeridian(study, steps)
+  const top = outer[outer.length - 1]
+  const half = toNumber(study.height, DEFAULT_STUDY.height) / 2
+  const wall = Math.max(0.28, Math.min(0.95, Math.min(study.width, study.opening) * 0.05))
+  const floor = Math.max(0.5, Math.min(1.25, study.height * 0.08))
+  const insetTopY = top.y - Math.max(0.2, wall * 0.28)
+  const inner = []
+  let previousInner = Math.max(0.14, top.x - wall)
+
+  for (let index = steps; index >= 0; index -= 1) {
+    const t = index / steps
+    const source = outer[index + 1]
+    const taper = profileSmoothstep(0, 0.16, t)
+    const lip = profileSmoothstep(0.88, 1, t)
+    // Keep wall thickness below ~42% of local outer radius so necks stay hollow.
+    const localCap = Math.max(0.12, source.x * 0.42)
+    const thickness = Math.min(localCap, wall * (0.92 + lip * 0.42 - taper * 0.08))
+    let radius = Math.max(0.14, source.x - thickness)
+    // Soften sharp inward steps that can fold the lathe path.
+    if (radius > previousInner * 1.35) radius = previousInner * 1.35
+    previousInner = radius
+    const y = index === steps ? insetTopY : Math.max(-half + floor, source.y - floor * (1 - taper) * 0.18)
+    inner.push({ x: radius, y })
+  }
+
+  return [
+    { x: 0, y: -half },
+    ...outer,
+    { x: Math.max(0.16, Math.min(top.x - Math.min(wall * 0.58, top.x * 0.35), previousInner + 0.02)), y: insetTopY },
+    ...inner,
+    { x: 0, y: -half + floor },
+  ]
+}
+
+/** Seed a custom profile from the parametric recipe for this study's form. */
+export function seedProfileFromStudy(study, count = 11) {
+  const radiusAt = makeProfile(
+    {
+      form: study.form,
+      width: study.width,
+      opening: study.opening,
+      curve: study.curve,
+    },
+    { parametric: true },
+  )
+  return seedProfileFromRadiusFn(radiusAt, count)
 }
 
 function sampleProfile(fn, top, footTop, steps = 80) {
@@ -343,12 +473,19 @@ export function getIllustration(study, options = {}) {
   const base = BOARD.base
   const footTop = base - footH
   const top = base - heightPx
-  const shaped = makeProfile({
-    form: study.form,
-    width: study.width * PX,
-    opening: study.opening * PX,
-    curve: study.curve,
-  })
+  let shaped
+  if (hasCustomProfile(study)) {
+    // Custom profiles are stored in centimetres; scale to board pixels here.
+    const radiusCm = makeProfile(study)
+    shaped = (t) => radiusCm(t) * PX
+  } else {
+    shaped = makeProfile({
+      form: study.form,
+      width: study.width * PX,
+      opening: study.opening * PX,
+      curve: study.curve,
+    })
+  }
   const fn = (t) => Math.max(1.2, shaped(t))
   const right = sampleProfile(fn, top, footTop)
   const left = right.map(([x, y]) => [BOARD.cx - (x - BOARD.cx), y]).reverse()

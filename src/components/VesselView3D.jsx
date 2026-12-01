@@ -2,74 +2,20 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { resolveMaterial } from '../materials/index.js'
-import { makeProfile } from '../geometry.js'
-
-function smoothstep(edge0, edge1, value) {
-  const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)))
-  return t * t * (3 - 2 * t)
-}
+import { makeLatheSilhouette, makeProfile } from '../geometry.js'
 
 function hashNoise(x, y, z = 0) {
   const n = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453
   return n - Math.floor(n)
 }
 
-function makeOuterProfile(study, surfaceKind, steps = 72) {
-  const radiusAt = makeProfile(study)
-  const height = study.height
-  const half = height / 2
-  const footRise = Math.max(0.45, height * 0.035)
-  const points = [new THREE.Vector2(Math.max(0.4, radiusAt(0) * 0.78), -half)]
-
-  for (let index = 0; index <= steps; index += 1) {
-    const t = index / steps
-    const y = -half + footRise + t * (height - footRise)
-    let radius = Math.max(0.18, radiusAt(t))
-    const fade = smoothstep(0.08, 0.28, t) * (1 - smoothstep(0.84, 0.98, t))
-
-    if (surfaceKind === 'horizontal') {
-      const rings = study.form === 'bowl' ? 7 : 10
-      radius += Math.sin(t * Math.PI * rings * 2) * 0.11 * fade
-    } else if (surfaceKind === 'noise') {
-      const wobble =
-        (hashNoise(t * 18.2, study.width * 0.13) - 0.5) * 0.14 +
-        (hashNoise(t * 41.7, study.height * 0.07) - 0.5) * 0.06
-      radius += wobble * fade
-    }
-
-    points.push(new THREE.Vector2(radius, y))
-  }
-
-  return points
+function smoothstep(edge0, edge1, value) {
+  const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)))
+  return t * t * (3 - 2 * t)
 }
 
-function makeLatheSilhouette(study, surfaceKind, steps = 72) {
-  const outer = makeOuterProfile(study, surfaceKind, steps)
-  const top = outer[outer.length - 1]
-  const half = study.height / 2
-  const wall = Math.max(0.28, Math.min(0.95, Math.min(study.width, study.opening) * 0.05))
-  const floor = Math.max(0.5, Math.min(1.25, study.height * 0.08))
-  const insetTopY = top.y - Math.max(0.2, wall * 0.28)
-  const inner = []
-
-  for (let index = steps; index >= 0; index -= 1) {
-    const t = index / steps
-    const source = outer[index + 1]
-    const taper = smoothstep(0, 0.16, t)
-    const lip = smoothstep(0.88, 1, t)
-    const thickness = wall * (0.92 + lip * 0.42 - taper * 0.08)
-    const radius = Math.max(0.14, source.x - thickness)
-    const y = index === steps ? insetTopY : Math.max(-half + floor, source.y - floor * (1 - taper) * 0.18)
-    inner.push(new THREE.Vector2(radius, y))
-  }
-
-  return [
-    new THREE.Vector2(0, -half),
-    ...outer,
-    new THREE.Vector2(Math.max(0.16, top.x - wall * 0.58), insetTopY),
-    ...inner,
-    new THREE.Vector2(0, -half + floor),
-  ]
+function lathePoints(study, steps = 72) {
+  return makeLatheSilhouette(study, steps).map((point) => new THREE.Vector2(point.x, point.y))
 }
 
 function applyVerticalRibs(geometry, study) {
@@ -90,31 +36,6 @@ function applyVerticalRibs(geometry, study) {
     const angle = Math.atan2(z, x)
     const offset = Math.cos(angle * ribs) * amplitude * fade
     const next = Math.max(0.08, radius + offset)
-    const scale = next / radius
-    position.setXYZ(index, x * scale, y, z * scale)
-  }
-
-  position.needsUpdate = true
-  geometry.computeVertexNormals()
-}
-
-function applySurfaceNoise(geometry, study) {
-  const position = geometry.getAttribute('position')
-  const half = study.height / 2
-
-  for (let index = 0; index < position.count; index += 1) {
-    const x = position.getX(index)
-    const y = position.getY(index)
-    const z = position.getZ(index)
-    const radius = Math.hypot(x, z)
-    if (radius < 0.05) continue
-
-    const t = (y + half) / study.height
-    const fade = smoothstep(0.06, 0.2, t) * (1 - smoothstep(0.88, 0.99, t))
-    const n =
-      (hashNoise(x * 2.4, y * 3.1, z * 2.1) - 0.5) * 0.09 +
-      (hashNoise(x * 7.2, y * 5.5, z * 6.3) - 0.5) * 0.035
-    const next = Math.max(0.08, radius + n * fade)
     const scale = next / radius
     position.setXYZ(index, x * scale, y, z * scale)
   }
@@ -156,19 +77,6 @@ function makeSpeckleMap(resolved, size = 256) {
   return texture
 }
 
-function disposeObject(object) {
-  object.traverse((child) => {
-    if (child.geometry) child.geometry.dispose()
-    if (child.material) {
-      const materials = Array.isArray(child.material) ? child.material : [child.material]
-      materials.forEach((material) => {
-        if (material.map) material.map.dispose()
-        material.dispose()
-      })
-    }
-  })
-}
-
 function frameCamera(camera, radius, height) {
   const distance = Math.max(radius * 4.5, height * 1.6, 16)
   camera.position.set(distance * 0.72, height * 0.28, distance * 1.08)
@@ -200,6 +108,7 @@ function geometryKey(study) {
     study.width,
     study.opening,
     study.curve,
+    study.profile ? JSON.stringify(study.profile.points) : 'parametric',
     displacement,
   ].join('|')
 }
@@ -208,18 +117,33 @@ function materialKey(study) {
   return [study.clayBody, study.glaze, study.colourId, study.customColour, study.surface].join('|')
 }
 
-function applyMaterialToMeshes(api, study) {
+function buildMaterial(resolved) {
+  return new THREE.MeshPhysicalMaterial({
+    color: resolved.colors.glaze,
+    roughness: resolved.pbr.roughness,
+    metalness: resolved.pbr.metalness,
+    clearcoat: resolved.pbr.clearcoat,
+    clearcoatRoughness: resolved.pbr.clearcoatRoughness,
+    sheen: resolved.pbr.sheen,
+    sheenRoughness: resolved.pbr.sheenRoughness,
+    sheenColor: resolved.colors.rim,
+    transmission: resolved.pbr.transmission,
+    thickness: resolved.pbr.transmission > 0 ? 0.85 : 0,
+    ior: resolved.pbr.ior,
+    transparent: resolved.pbr.opacity < 0.999 || resolved.pbr.transmission > 0,
+    opacity: resolved.pbr.opacity,
+  })
+}
+
+function applyResolvedMaterial(vessel, rim, clayFoot, study) {
   const resolved = resolveMaterial(study)
-  const { vessel, rim, clayFoot } = api.meshes
-  if (!vessel || !rim) return
 
   if (vessel.material.map) {
     vessel.material.map.dispose()
     vessel.material.map = null
   }
 
-  const useMap = resolved.showSpeckling
-  if (useMap) {
+  if (resolved.showSpeckling) {
     vessel.material.map = makeSpeckleMap(resolved)
     vessel.material.color.set('#ffffff')
   } else {
@@ -242,7 +166,6 @@ function applyMaterialToMeshes(api, study) {
 
   rim.material.color.set(resolved.colors.rim)
   rim.material.roughness = Math.min(0.92, resolved.pbr.roughness + 0.08)
-  rim.material.metalness = 0.02
   rim.material.needsUpdate = true
 
   if (clayFoot) {
@@ -256,21 +179,17 @@ export default function VesselView3D({ study, labelledBy }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const apiRef = useRef(null)
+  const frameRef = useRef(0)
+  const lastFitRef = useRef({ radius: 0, height: 0 })
   const lastGeometryKey = useRef('')
   const lastMaterialKey = useRef('')
 
   const profileBounds = useMemo(() => {
-    const radiusAt = makeProfile({
-      form: study.form,
-      height: study.height,
-      width: study.width,
-      opening: study.opening,
-      curve: study.curve,
-    })
+    const radiusAt = makeProfile(study)
     let radius = Math.max(radiusAt(0), radiusAt(1))
     for (let index = 1; index < 60; index += 1) radius = Math.max(radius, radiusAt(index / 60))
     return { radius, height: study.height }
-  }, [study.form, study.height, study.width, study.opening, study.curve])
+  }, [study])
 
   useEffect(() => {
     const host = hostRef.current
@@ -340,8 +259,34 @@ export default function VesselView3D({ study, labelledBy }) {
     plane.receiveShadow = true
     scene.add(plane)
 
-    const vesselGroup = new THREE.Group()
-    scene.add(vesselGroup)
+    const resolved = resolveMaterial(study)
+    const vessel = new THREE.Mesh(new THREE.BufferGeometry(), buildMaterial(resolved))
+    vessel.castShadow = true
+    vessel.receiveShadow = false
+    scene.add(vessel)
+
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.05, 18, 120),
+      new THREE.MeshStandardMaterial({
+        color: resolved.colors.rim,
+        roughness: 0.58,
+        metalness: 0.02,
+      }),
+    )
+    rim.rotation.x = Math.PI / 2
+    rim.castShadow = true
+    scene.add(rim)
+
+    const clayFoot = new THREE.Mesh(
+      new THREE.CylinderGeometry(1, 1, 0.22, 48),
+      new THREE.MeshStandardMaterial({
+        color: resolved.colors.clay,
+        roughness: 0.92,
+        metalness: 0.01,
+      }),
+    )
+    clayFoot.castShadow = true
+    scene.add(clayFoot)
 
     const resize = () => {
       const width = host.clientWidth || 1
@@ -364,15 +309,10 @@ export default function VesselView3D({ study, labelledBy }) {
     }
     tick()
 
-    apiRef.current = {
-      camera,
-      controls,
-      plane,
-      renderer,
-      scene,
-      vesselGroup,
-      meshes: { vessel: null, rim: null, clayFoot: null },
-    }
+    apiRef.current = { camera, controls, plane, renderer, scene, vessel, rim, clayFoot }
+    lastFitRef.current = { radius: 0, height: 0 }
+    lastGeometryKey.current = ''
+    lastMaterialKey.current = ''
 
     return () => {
       active = false
@@ -380,11 +320,15 @@ export default function VesselView3D({ study, labelledBy }) {
       controls.dispose()
       plane.geometry.dispose()
       plane.material.dispose()
-      disposeObject(vesselGroup)
+      if (vessel.material.map) vessel.material.map.dispose()
+      vessel.geometry.dispose()
+      vessel.material.dispose()
+      rim.geometry.dispose()
+      rim.material.dispose()
+      clayFoot.geometry.dispose()
+      clayFoot.material.dispose()
       renderer.dispose()
       apiRef.current = null
-      lastGeometryKey.current = ''
-      lastMaterialKey.current = ''
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize the Three scene once; study changes update the existing scene below.
   }, [])
@@ -393,105 +337,78 @@ export default function VesselView3D({ study, labelledBy }) {
     const api = apiRef.current
     if (!api) return undefined
 
-    const nextGeometryKey = geometryKey(study)
-    const nextMaterialKey = materialKey(study)
-    const geometryChanged = nextGeometryKey !== lastGeometryKey.current
-    const materialChanged = nextMaterialKey !== lastMaterialKey.current
-    const resolved = resolveMaterial(study)
+    cancelAnimationFrame(frameRef.current)
+    frameRef.current = requestAnimationFrame(() => {
+      const current = apiRef.current
+      if (!current) return
 
-    if (geometryChanged) {
-      disposeObject(api.vesselGroup)
-      while (api.vesselGroup.children.length) {
-        api.vesselGroup.remove(api.vesselGroup.children[0])
+      const nextGeometryKey = geometryKey(study)
+      const nextMaterialKey = materialKey(study)
+      const geometryChanged = nextGeometryKey !== lastGeometryKey.current
+      const materialChanged = nextMaterialKey !== lastMaterialKey.current
+      const resolved = resolveMaterial(study)
+
+      if (geometryChanged) {
+        const segments = resolved.displacement === 'vertical' ? 160 : 112
+        const geometry = new THREE.LatheGeometry(lathePoints(study), segments)
+        geometry.computeVertexNormals()
+        if (resolved.displacement === 'vertical') applyVerticalRibs(geometry, study)
+
+        const previousGeometry = current.vessel.geometry
+        current.vessel.geometry = geometry
+        previousGeometry.dispose()
+
+        const lipRadius = makeProfile(study)(1)
+        const previousRimGeometry = current.rim.geometry
+        current.rim.geometry = new THREE.TorusGeometry(Math.max(lipRadius - 0.06, 0.4), 0.05, 18, 120)
+        previousRimGeometry.dispose()
+        current.rim.position.y = study.height / 2 - 0.08
+
+        const footRadius = Math.max(0.55, makeProfile(study)(0) * 0.82)
+        const previousFootGeometry = current.clayFoot.geometry
+        current.clayFoot.geometry = new THREE.CylinderGeometry(footRadius * 0.92, footRadius, 0.22, 48)
+        previousFootGeometry.dispose()
+        current.clayFoot.position.y = -study.height / 2 + 0.08
+
+        lastGeometryKey.current = nextGeometryKey
       }
 
-      const segments = resolved.displacement === 'vertical' ? 160 : 112
-      const geometry = new THREE.LatheGeometry(
-        makeLatheSilhouette(study, resolved.displacement),
-        segments,
-      )
-      geometry.computeVertexNormals()
+      if (materialChanged || geometryChanged) {
+        applyResolvedMaterial(current.vessel, current.rim, current.clayFoot, study)
+        lastMaterialKey.current = nextMaterialKey
+      }
 
-      if (resolved.displacement === 'vertical') applyVerticalRibs(geometry, study)
-      if (resolved.displacement === 'noise') applySurfaceNoise(geometry, study)
+      current.plane.scale.setScalar(Math.max(profileBounds.radius * 0.42, 1.4))
+      current.plane.position.y = -study.height / 2 - 0.02
 
-      const material = new THREE.MeshPhysicalMaterial({
-        color: resolved.colors.glaze,
-        roughness: resolved.pbr.roughness,
-        metalness: resolved.pbr.metalness,
-        clearcoat: resolved.pbr.clearcoat,
-        clearcoatRoughness: resolved.pbr.clearcoatRoughness,
-        sheen: resolved.pbr.sheen,
-        sheenRoughness: resolved.pbr.sheenRoughness,
-        sheenColor: resolved.colors.rim,
-        transmission: resolved.pbr.transmission,
-        thickness: resolved.pbr.transmission > 0 ? 0.85 : 0,
-        ior: resolved.pbr.ior,
-        transparent: resolved.pbr.opacity < 0.999 || resolved.pbr.transmission > 0,
-        opacity: resolved.pbr.opacity,
-      })
+      const minDistance = Math.max(profileBounds.radius * 1.8, 8)
+      const maxDistance = Math.max(profileBounds.radius * 7, 34)
+      current.controls.minDistance = minDistance
+      current.controls.maxDistance = maxDistance
 
-      const vessel = new THREE.Mesh(geometry, material)
-      vessel.castShadow = true
-      vessel.receiveShadow = false
-      api.vesselGroup.add(vessel)
+      const previous = lastFitRef.current
+      const radiusDelta = Math.abs(profileBounds.radius - previous.radius) / Math.max(previous.radius, 1)
+      const heightChanged = Math.abs(profileBounds.height - previous.height) > 0.05
+      const needsFit = !previous.radius || heightChanged || radiusDelta > 0.18
+      if (needsFit) {
+        const fitDistance = fitDistanceForBounds(current.camera, profileBounds.radius, study.height)
+        moveCameraWithTarget(
+          current.camera,
+          current.controls,
+          new THREE.Vector3(0, study.height * 0.04, 0),
+          minDistance,
+          maxDistance,
+          fitDistance,
+        )
+        lastFitRef.current = { radius: profileBounds.radius, height: profileBounds.height }
+      } else {
+        current.controls.target.set(0, study.height * 0.04, 0)
+      }
+      current.controls.update()
+    })
 
-      const lipRadius = makeProfile(study)(1)
-      const rim = new THREE.Mesh(
-        new THREE.TorusGeometry(Math.max(lipRadius - 0.06, 0.4), 0.05, 18, 120),
-        new THREE.MeshStandardMaterial({
-          color: resolved.colors.rim,
-          roughness: Math.min(0.92, resolved.pbr.roughness + 0.08),
-          metalness: 0.02,
-        }),
-      )
-      rim.rotation.x = Math.PI / 2
-      rim.position.y = study.height / 2 - 0.08
-      rim.castShadow = true
-      api.vesselGroup.add(rim)
-
-      const footRadius = Math.max(0.55, makeProfile(study)(0) * 0.82)
-      const clayFoot = new THREE.Mesh(
-        new THREE.CylinderGeometry(footRadius * 0.92, footRadius, 0.22, 48),
-        new THREE.MeshStandardMaterial({
-          color: resolved.colors.clay,
-          roughness: 0.92,
-          metalness: 0.01,
-        }),
-      )
-      clayFoot.position.y = -study.height / 2 + 0.08
-      clayFoot.castShadow = true
-      api.vesselGroup.add(clayFoot)
-
-      api.meshes = { vessel, rim, clayFoot }
-      lastGeometryKey.current = nextGeometryKey
-      lastMaterialKey.current = ''
-    }
-
-    if (materialChanged || geometryChanged) {
-      applyMaterialToMeshes(api, study)
-      lastMaterialKey.current = nextMaterialKey
-    }
-
-    api.plane.scale.setScalar(Math.max(profileBounds.radius * 0.42, 1.4))
-    api.plane.position.y = -study.height / 2 - 0.02
-    const minDistance = Math.max(profileBounds.radius * 1.8, 8)
-    const maxDistance = Math.max(profileBounds.radius * 7, 34)
-    const fitDistance = fitDistanceForBounds(api.camera, profileBounds.radius, study.height)
-    api.controls.minDistance = minDistance
-    api.controls.maxDistance = maxDistance
-    moveCameraWithTarget(
-      api.camera,
-      api.controls,
-      new THREE.Vector3(0, study.height * 0.04, 0),
-      minDistance,
-      maxDistance,
-      fitDistance,
-    )
-    api.controls.update()
-
-    return undefined
-  }, [profileBounds.radius, study])
+    return () => cancelAnimationFrame(frameRef.current)
+  }, [profileBounds.height, profileBounds.radius, study])
 
   return (
     <div className="plate plate--3d" aria-labelledby={labelledBy}>

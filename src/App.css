@@ -14,14 +14,14 @@
   align-items: baseline;
   gap: 1rem;
   padding: 0.85rem 0 0.7rem;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line-strong);
 }
 
 .wordmark {
   font-family: var(--serif);
   font-size: clamp(1.4rem, 2.4vw, 1.8rem);
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   line-height: 1;
 }
 
@@ -33,7 +33,7 @@
 .dedication summary {
   cursor: pointer;
   font-size: 0.72rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--cobalt);
 }
@@ -72,9 +72,9 @@
 .intro h1 {
   font-family: var(--serif);
   font-size: clamp(2rem, 5vw, 3.4rem);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.05;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   max-width: 14ch;
 }
 
@@ -120,8 +120,8 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  background: var(--white);
-  border: 1px solid var(--line);
+  background: var(--stage);
+  border: 1px solid var(--line-strong);
   padding: 0.8rem 1.2rem 0.7rem;
   overflow: hidden;
 }
@@ -133,8 +133,9 @@
 .folio__stage h1 {
   font-family: var(--serif);
   font-size: clamp(1.35rem, 2.4vw, 1.8rem);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.05;
+  letter-spacing: 0.01em;
   margin-bottom: 0;
   text-align: center;
 }
@@ -184,20 +185,23 @@
 .folio__chapters {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 0;
 }
 
 .folio__chapters button {
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
-  padding: 0.7rem 0.3rem 0.55rem;
+  padding: 0.7rem 0.15rem 0.55rem;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 0.88rem;
+  font-weight: 400;
+  color: var(--mute);
   cursor: pointer;
 }
 
 .folio__chapters button[aria-selected='true'] {
+  color: var(--ink);
   border-bottom-color: var(--cobalt);
 }
 
@@ -209,6 +213,7 @@
 .folio__panel {
   min-height: 0;
   padding: 0.85rem 0.1rem 0.4rem;
+  scroll-margin-top: 0.75rem;
 }
 
 .folio .chooser__grid {
@@ -295,12 +300,12 @@
   margin: 0;
   padding: 0.65rem 0;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-top: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 0.72rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -315,13 +320,14 @@
   margin: 0;
   font-family: var(--serif);
   font-size: 1.05rem;
+  font-weight: 400;
   color: var(--mute);
 }
 
 .folio__drawer {
   min-height: 0;
   overflow: auto;
-  border-top: 1px solid var(--line);
+  border-top: 0;
   padding-top: 0.7rem;
 }
 
@@ -340,8 +346,8 @@
 
 .studio__stage {
   position: relative;
-  background: var(--white);
-  border: 1px solid var(--line);
+  background: var(--stage);
+  border: 1px solid var(--line-strong);
   padding: 1.4rem 1.2rem 1.2rem;
 }
 
@@ -358,14 +364,14 @@
 .studio__stage h2 {
   font-family: var(--serif);
   font-size: 1.8rem;
-  font-weight: 500;
+  font-weight: 400;
   margin-bottom: 0.5rem;
 }
 
 .stage__caption {
   margin-top: 0.4rem;
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--mute);
 }
@@ -435,8 +441,9 @@ fieldset {
 }
 
 legend {
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--mute);
   padding: 0;
@@ -445,7 +452,8 @@ legend {
 
 .field-note,
 .status {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
   color: var(--mute);
 }
 
@@ -514,7 +522,7 @@ legend {
 
 .choice__kicker {
   font-size: 0.68rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--terra);
 }
@@ -522,6 +530,7 @@ legend {
 .choice__label {
   font-family: var(--serif);
   font-size: 1.3rem;
+  font-weight: 400;
   line-height: 1.1;
 }
 
@@ -726,6 +735,7 @@ legend {
   font-size: 1.2rem;
 }
 
+
 .materials-lab {
   display: grid;
   gap: 1.1rem;
@@ -916,7 +926,7 @@ legend {
 
 .measures dt {
   font-size: 0.68rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--mute);
 }
@@ -934,7 +944,7 @@ legend {
 .meta__fields textarea {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line-strong);
   background: transparent;
   border-radius: 0;
   padding: 0.45rem 0;
@@ -951,9 +961,9 @@ legend {
 
 .btn {
   background: transparent;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--line-strong);
   padding: 0.55rem 0.9rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   font-size: 0.72rem;
 }
@@ -1245,22 +1255,258 @@ legend {
   display: none;
 }
 
+.folio__stage--profile {
+  align-items: stretch;
+}
+
+.folio__stage--profile h1 {
+  margin-bottom: 0.35rem;
+}
+
+.profile-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.folio__stage--profile .plate--3d {
+  width: 100%;
+  min-height: 0;
+}
+
+.profile-stage__continue {
+  display: none;
+  margin: 0.35rem auto 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cobalt);
+  text-decoration: none;
+}
+
+.profile-stage__continue:hover {
+  text-decoration: underline;
+}
+
+.profile-canvas {
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(180deg, rgba(244, 239, 230, 0.35), transparent 42%),
+    var(--paper-2);
+}
+
+.profile-canvas__svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  touch-action: none;
+  cursor: default;
+}
+
+.profile-canvas__svg--add {
+  cursor: crosshair;
+}
+
+.profile-canvas__board {
+  fill: transparent;
+}
+
+.profile-canvas__axis {
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 5;
+  opacity: 0.55;
+}
+
+.profile-canvas__label {
+  fill: var(--mute);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile-canvas__curve {
+  stroke: var(--cobalt);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profile-canvas__mirror {
+  stroke: var(--line);
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+
+.profile-canvas__point {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  cursor: grab;
+}
+
+.profile-canvas__point--on {
+  fill: var(--cobalt);
+  stroke: var(--ink);
+}
+
+.profile-canvas__point:focus-visible {
+  outline: var(--focus);
+  outline-offset: 3px;
+}
+
+.profile-canvas__hint {
+  margin: 0;
+  padding: 0.45rem 0.65rem 0.55rem;
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.profile-editor {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.profile-editor__tools,
+.profile-editor__presets {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.profile-editor__tools legend,
+.profile-editor__presets legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+}
+
+.profile-editor__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0.55rem 0 0.35rem;
+}
+
+.profile-editor__row button,
+.profile-editor__primary,
+.profile-editor__secondary,
+.profile-editor__preset {
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile-editor__row button {
+  padding: 0.45rem 0.35rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.profile-editor__row button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.profile-editor__toggle--on,
+.profile-editor__primary--on {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.profile-editor__primary,
+.profile-editor__secondary {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  margin-top: 0.25rem;
+}
+
+.profile-editor__secondary {
+  border-color: var(--line);
+  color: var(--mute);
+}
+
+.profile-editor__secondary:hover {
+  border-color: var(--cobalt);
+  color: var(--ink);
+}
+
+.profile-editor__preset-grid {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.profile-editor__preset {
+  display: grid;
+  gap: 0.15rem;
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+}
+
+.profile-editor__preset:hover,
+.profile-editor__row button:hover:not(:disabled),
+.profile-editor__primary:hover {
+  border-color: var(--cobalt);
+}
+
+.profile-editor__preset-label {
+  font-size: 0.92rem;
+}
+
+.profile-editor__preset-note {
+  color: var(--mute);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.field-note--accent {
+  color: var(--cobalt);
+}
+
 @media (max-width: 860px) {
+  .page {
+    width: min(1120px, calc(100% - 1.4rem));
+    height: auto;
+    min-height: 100dvh;
+    overflow: auto;
+  }
+
   .folio {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(220px, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
     align-items: stretch;
     gap: 0.75rem;
+    overflow: visible;
   }
 
   .folio__stage {
     order: -1;
+    height: auto;
+    min-height: 240px;
+    max-height: none;
   }
 
   .folio__instrument {
     width: 100%;
     max-height: none;
     align-self: stretch;
+  }
+
+  .folio__band {
+    overflow: visible;
   }
 
   .sheet__grid,
@@ -1280,8 +1526,156 @@ legend {
     grid-template-columns: 1fr;
   }
 
-  .page {
-    width: min(1120px, calc(100% - 1.4rem));
+  /* Keep 2D + 3D side by side so the vessel stays in view on narrow screens. */
+  .profile-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0.45rem;
+    min-height: 220px;
+    height: clamp(220px, 42vh, 420px);
+  }
+
+  .folio--profile .folio__stage {
+    min-height: 280px;
+    padding: 0.55rem 0.7rem 0.45rem;
+  }
+
+  .folio--profile .folio__stage h1 {
+    font-size: 1.15rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .folio--profile .measures {
+    margin-top: 0.2rem;
+    font-size: 0.85rem;
+  }
+
+  .folio--profile .stage__caption {
+    display: none;
+  }
+
+  .folio--profile .profile-canvas__hint {
+    display: none;
+  }
+
+  .folio--profile .folio__instrument {
+    padding-bottom: 1.25rem;
+  }
+
+  .folio--profile .folio__foot {
+    position: sticky;
+    bottom: 0;
+    background: linear-gradient(180deg, transparent, var(--paper) 28%);
+    padding-top: 0.55rem;
+    z-index: 2;
+  }
+
+  .folio--profile .profile-stage__continue {
+    display: inline-block;
+  }
+
+  .folio--profile .folio__stage .plate--3d,
+  .folio--profile .profile-canvas {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .folio__stage .plate--3d {
+    min-height: 180px;
+  }
+
+  .folio__chapters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .folio__chapters button {
+    font-size: 0.78rem;
+    padding: 0.55rem 0.1rem 0.45rem;
+  }
+
+  .profile-editor__row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) and (orientation: portrait) {
+  .folio__stage {
+    min-height: 220px;
+  }
+
+  .folio--profile .folio__stage {
+    min-height: 260px;
+  }
+
+  .profile-stage {
+    min-height: 180px;
+    height: clamp(180px, 36vh, 360px);
+  }
+}
+
+@media (max-width: 860px) and (orientation: landscape) {
+  .folio__stage {
+    min-height: 220px;
+  }
+
+  .folio--profile .folio__stage {
+    min-height: 240px;
+  }
+
+  .folio__stage h1 {
+    font-size: 1.05rem;
+  }
+
+  .folio .stage__caption {
+    display: none;
+  }
+
+  .folio .measures {
+    margin-top: 0.1rem;
+  }
+
+  .profile-stage {
+    min-height: 160px;
+    height: clamp(160px, 58vh, 300px);
+  }
+
+  .folio__stage .plate--3d {
+    min-height: 140px;
+  }
+}
+
+@media (max-width: 860px) and (max-height: 430px) and (orientation: landscape) {
+  .masthead {
+    padding: 0.45rem 0 0.35rem;
+  }
+
+  .folio {
+    gap: 0.45rem;
+    padding-top: 0.35rem;
+  }
+
+  .folio__stage {
+    min-height: 180px;
+    padding: 0.4rem 0.55rem 0.35rem;
+  }
+
+  .folio--profile .folio__stage {
+    min-height: 200px;
+  }
+
+  .folio .measures dt {
+    font-size: 0.62rem;
+  }
+
+  .folio .measures dd {
+    font-size: 0.85rem;
+  }
+
+  .profile-stage {
+    min-height: 140px;
+    height: clamp(140px, 62vh, 240px);
   }
 }
 
@@ -1292,5 +1686,9 @@ legend {
 
   .measures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-stage {
+    min-height: 160px;
   }
 }
