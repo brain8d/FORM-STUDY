@@ -115,55 +115,54 @@ export default function DimensionControls({
   const note = curveNoteText ?? curveNote(study.form, study.curve, { custom: customProfile })
 
   return (
-    <fieldset className="dims">
-      <legend>Studio proportions</legend>
-      <p className="field-note">
-        {compactNote ||
-          'These centimetres belong to the drawing. They are sketch proportions, not a throwing measure or a kiln prediction.'}
-      </p>
-      {customProfile ? (
-        <p className="field-note field-note--accent">
-          Custom profile active — width and opening track the silhouette.
+    <details className="dims" open>
+      <summary className="dims__summary">Studio proportions</summary>
+      <div className="dims__body">
+        {compactNote ? <p className="field-note">{compactNote}</p> : null}
+        {customProfile ? (
+          <p className="field-note field-note--accent">
+            Custom profile active — width and opening track the silhouette.
+          </p>
+        ) : null}
+        <Slider
+          field="height"
+          value={study.height}
+          min={DIMENSIONS.height.min}
+          max={DIMENSIONS.height.max}
+          onChange={onChange}
+        />
+        <Slider
+          field="width"
+          value={study.width}
+          min={DIMENSIONS.width.min}
+          max={DIMENSIONS.width.max}
+          onChange={onChange}
+        />
+        <Slider
+          field="opening"
+          value={study.opening}
+          min={opening.min}
+          max={opening.max}
+          onChange={onChange}
+        />
+        <p className="field-note">
+          {customProfile
+            ? `Opening runs from ${opening.min.toFixed(1)} to ${opening.max.toFixed(1)} cm while a custom profile is active.`
+            : `${form.openingNote} On this ${form.label.toLowerCase()} the opening runs from ${opening.min.toFixed(1)} to ${opening.max.toFixed(1)} cm.`}
         </p>
-      ) : null}
-      <Slider
-        field="height"
-        value={study.height}
-        min={DIMENSIONS.height.min}
-        max={DIMENSIONS.height.max}
-        onChange={onChange}
-      />
-      <Slider
-        field="width"
-        value={study.width}
-        min={DIMENSIONS.width.min}
-        max={DIMENSIONS.width.max}
-        onChange={onChange}
-      />
-      <Slider
-        field="opening"
-        value={study.opening}
-        min={opening.min}
-        max={opening.max}
-        onChange={onChange}
-      />
-      <p className="field-note">
-        {customProfile
-          ? `Opening runs from ${opening.min.toFixed(1)} to ${opening.max.toFixed(1)} cm while a custom profile is active.`
-          : `${form.openingNote} On this ${form.label.toLowerCase()} the opening runs from ${opening.min.toFixed(1)} to ${opening.max.toFixed(1)} cm.`}
-      </p>
-      <Slider
-        field="curve"
-        value={study.curve}
-        min={DIMENSIONS.curve.min}
-        max={DIMENSIONS.curve.max}
-        onChange={onChange}
-        describedBy="curve-note"
-        valueText={`${study.curve.toFixed(1)}, ${phrase}`}
-      />
-      <p id="curve-note" className="field-note">
-        {note}
-      </p>
-    </fieldset>
+        <Slider
+          field="curve"
+          value={study.curve}
+          min={DIMENSIONS.curve.min}
+          max={DIMENSIONS.curve.max}
+          onChange={onChange}
+          describedBy="curve-note"
+          valueText={`${study.curve.toFixed(1)}, ${phrase}`}
+        />
+        <p id="curve-note" className="field-note">
+          {note}
+        </p>
+      </div>
+    </details>
   )
 }

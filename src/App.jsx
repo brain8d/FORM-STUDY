@@ -370,7 +370,13 @@ export default function App() {
       </a>
 
       <header className="masthead no-print">
-        <p className="wordmark">{APP_NAME}</p>
+        <div className="masthead__brand">
+          <p className="wordmark">{APP_NAME}</p>
+          <p className="masthead__dedication">
+            To my beloved wife, an extra playground for all your good ideas.
+            Happy Birthday!
+          </p>
+        </div>
         <details className="dedication">
           <summary>For your birthday</summary>
           <p>
@@ -485,13 +491,14 @@ export default function App() {
             Saved studies
             <span>{studies.length}</span>
           </button>
-          <p className="folio__sign">Keep the ones that sit quietly in the mind. Happy birthday.</p>
+          <p className="folio__sign">
+            Forms saved on this device, ready to reopen anytime.
+          </p>
         </div>
         </div>
 
         <div className={profileMode ? 'folio__stage folio__stage--profile' : 'folio__stage'}>
           <div className="stage__rule" aria-hidden="true" />
-          <h1 id={titleId}>{current.name.trim() || 'Untitled form'}</h1>
           {profileMode ? null : (
             <div className="stage-view" role="tablist" aria-label="Stage view">
               <button
@@ -514,6 +521,7 @@ export default function App() {
               </button>
             </div>
           )}
+          <h1 id={titleId}>{current.name.trim() || 'Untitled form'}</h1>
           {profileMode ? (
             <div className="profile-stage">
               <ProfileCanvas
@@ -532,32 +540,41 @@ export default function App() {
           ) : (
             <VesselIllustration study={current} labelledBy={titleId} />
           )}
-          <dl className="measures">
-            <div>
-              <dt>Height</dt>
-              <dd>{formatStudioValue(current.height, 'cm')}</dd>
-            </div>
-            <div>
-              <dt>Width</dt>
-              <dd>{formatStudioValue(current.width, 'cm')}</dd>
-            </div>
-            <div>
-              <dt>Opening</dt>
-              <dd>{formatStudioValue(current.opening, 'cm')}</dd>
-            </div>
-            <div>
-              <dt>Curve</dt>
-              <dd>{current.curve.toFixed(1)}</dd>
-            </div>
-          </dl>
-          <p className="stage__caption">
-            {profileMode
-              ? 'Profile study'
-              : stageView === 'solid'
-                ? '3D clay study'
-                : 'Flat vector study'}{' '}
-            · {getForm(current.form).label} · {captionCurve} · {getFinish(current.finish).label}
-          </p>
+          <details className="stage-proportions">
+            <summary>
+              <span className="stage-proportions__label">Proportions</span>
+              <span className="stage-proportions__brief">
+                {formatStudioValue(current.height, 'cm')} · {formatStudioValue(current.width, 'cm')} ·{' '}
+                {formatStudioValue(current.opening, 'cm')}
+              </span>
+            </summary>
+            <dl className="measures">
+              <div>
+                <dt>Height</dt>
+                <dd>{formatStudioValue(current.height, 'cm')}</dd>
+              </div>
+              <div>
+                <dt>Width</dt>
+                <dd>{formatStudioValue(current.width, 'cm')}</dd>
+              </div>
+              <div>
+                <dt>Opening</dt>
+                <dd>{formatStudioValue(current.opening, 'cm')}</dd>
+              </div>
+              <div>
+                <dt>Curve</dt>
+                <dd>{current.curve.toFixed(1)}</dd>
+              </div>
+            </dl>
+            <p className="stage__caption">
+              {profileMode
+                ? 'Profile study'
+                : stageView === 'solid'
+                  ? '3D clay study'
+                  : 'Flat vector study'}{' '}
+              · {getForm(current.form).label} · {captionCurve} · {getFinish(current.finish).label}
+            </p>
+          </details>
           {profileMode ? (
             <a className="profile-stage__continue" href="#studio-panel">
               Studio controls
