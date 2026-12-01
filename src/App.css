@@ -1694,24 +1694,34 @@ legend {
     height: auto;
     min-height: 280px;
     max-height: none;
-    padding-top: 3.15rem;
+    padding-top: 0.55rem;
+  }
+
+  .folio__stage .stage__rule {
+    display: none;
   }
 
   .folio__stage h1 {
-    top: 0.7rem;
+    position: static;
+    top: auto;
     left: auto;
-    right: 0.65rem;
+    right: auto;
     transform: none;
-    max-width: calc(100% - 7.25rem);
-    font-size: 1.05rem;
-    text-align: right;
+    max-width: 100%;
+    width: 100%;
+    margin: 0.15rem 0 0.35rem;
+    padding: 0 0.35rem;
+    font-size: 1.1rem;
+    text-align: center;
     line-height: 1.15;
   }
 
   .stage-view {
-    top: 0.55rem;
-    left: 0.55rem;
-    right: auto;
+    position: relative;
+    top: 0;
+    left: 0;
+    align-self: flex-start;
+    margin: 0.05rem 0 0.15rem 0.15rem;
   }
 
   .folio__instrument {
@@ -1752,17 +1762,15 @@ legend {
 
   .folio--profile .folio__stage {
     min-height: 280px;
-    padding: 2.85rem 0.7rem 0.45rem;
+    padding: 0.55rem 0.7rem 0.45rem;
   }
 
   .folio--profile .folio__stage h1 {
-    top: 0.55rem;
-    left: 0.65rem;
-    right: 0.65rem;
-    max-width: none;
+    position: static;
+    max-width: 100%;
     font-size: 1.05rem;
-    text-align: left;
-    margin-bottom: 0;
+    text-align: center;
+    margin: 0.1rem 0 0.3rem;
   }
 
   .folio--profile .measures {

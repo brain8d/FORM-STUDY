@@ -88,8 +88,9 @@ function fitDistanceForBounds(camera, radius, height) {
   const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov) / 2
   const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect)
   const limitingHalfFov = Math.min(verticalHalfFov, horizontalHalfFov)
-  // Extra margin so tall cylinders and flared bowls clear the stage chrome on phones.
-  return (bound / Math.sin(limitingHalfFov)) * 1.18
+  // Extra margin on narrow/tall viewports so cylinders clear the stage edges.
+  const aspectPad = camera.aspect < 0.9 ? 1.36 : 1.2
+  return (bound / Math.sin(limitingHalfFov)) * aspectPad
 }
 
 function moveCameraWithTarget(camera, controls, nextTarget, minDistance, maxDistance, fitDistance) {
@@ -218,7 +219,11 @@ export default function VesselView3D({ study, labelledBy }) {
     controls.enableDamping = true
     controls.autoRotate = false
     controls.minDistance = Math.max(profileBounds.radius * 1.8, 8)
-    controls.maxDistance = Math.max(profileBounds.radius * 7, 34)
+    controls.maxDistance = Math.max(
+      profileBounds.radius * 7,
+      34,
+      fitDistanceForBounds(camera, profileBounds.radius, profileBounds.height) * 1.15,
+    )
     controls.maxPolarAngle = Math.PI * 0.98
     controls.minPolarAngle = Math.PI * 0.02
     controls.target.set(0, profileBounds.height * 0.04, 0)
@@ -383,7 +388,8 @@ export default function VesselView3D({ study, labelledBy }) {
       current.plane.position.y = -study.height / 2 - 0.02
 
       const minDistance = Math.max(profileBounds.radius * 1.8, 8)
-      const maxDistance = Math.max(profileBounds.radius * 7, 34)
+      const fitDistance = fitDistanceForBounds(current.camera, profileBounds.radius, study.height)
+      const maxDistance = Math.max(profileBounds.radius * 7, 34, fitDistance * 1.15)
       current.controls.minDistance = minDistance
       current.controls.maxDistance = maxDistance
 
@@ -392,7 +398,6 @@ export default function VesselView3D({ study, labelledBy }) {
       const heightChanged = Math.abs(profileBounds.height - previous.height) > 0.05
       const needsFit = !previous.radius || heightChanged || radiusDelta > 0.18
       if (needsFit) {
-        const fitDistance = fitDistanceForBounds(current.camera, profileBounds.radius, study.height)
         moveCameraWithTarget(
           current.camera,
           current.controls,
