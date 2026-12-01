@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Color scheme studies</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Outfit:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 2rem;
+        font-family: Outfit, sans-serif;
+        background: #f6f5f2;
+        color: #222;
+      }
+
+      h1 {
+        margin: 0 0 0.5rem;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 3rem;
+        font-weight: 500;
+      }
+
+      .lede {
+        margin: 0 0 2rem;
+        max-width: 56rem;
+        color: #5f6368;
+        line-height: 1.6;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.5rem;
+      }
+
+      .scheme {
+        border: 1px solid #ddd7cf;
+        background: #fff;
+      }
+
+      .scheme__meta {
+        padding: 1rem 1rem 0.85rem;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      }
+
+      .scheme__kicker {
+        margin: 0 0 0.2rem;
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--terra);
+      }
+
+      .scheme__title {
+        margin: 0 0 0.25rem;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 2rem;
+        font-weight: 500;
+      }
+
+      .scheme__note {
+        margin: 0;
+        color: var(--mute);
+        font-size: 0.94rem;
+        line-height: 1.45;
+      }
+
+      .preview {
+        padding: 1rem;
+        background: var(--paper);
+        color: var(--ink);
+      }
+
+      .preview__masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 0.6rem;
+        margin-bottom: 0.75rem;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .wordmark {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 1.3rem;
+        letter-spacing: 0.08em;
+      }
+
+      .dedication {
+        font-size: 0.66rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--cobalt);
+      }
+
+      .preview__body {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+        gap: 0.9rem;
+        min-height: 220px;
+      }
+
+      .panel {
+        padding-right: 0.5rem;
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.35rem;
+        margin-bottom: 0.85rem;
+        font-size: 0.67rem;
+      }
+
+      .tab {
+        padding-bottom: 0.25rem;
+        border-bottom: 1px solid var(--line);
+        color: var(--mute);
+      }
+
+      .tab--active {
+        border-bottom: 2px solid var(--cobalt);
+        color: var(--ink);
+      }
+
+      .label {
+        margin: 0 0 0.35rem;
+        font-size: 0.68rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+
+      .copy {
+        margin: 0 0 0.8rem;
+        color: var(--mute);
+        font-size: 0.75rem;
+        line-height: 1.45;
+      }
+
+      .slider {
+        margin-bottom: 0.7rem;
+      }
+
+      .slider__row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.25rem;
+        font-size: 0.8rem;
+      }
+
+      .slider__value {
+        color: var(--mute);
+      }
+
+      .slider__track {
+        position: relative;
+        height: 10px;
+        background: var(--paper-2);
+        border-radius: 999px;
+      }
+
+      .slider__fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: var(--fill);
+        background: var(--cobalt);
+        border-radius: inherit;
+      }
+
+      .slider__thumb {
+        position: absolute;
+        top: 50%;
+        left: var(--fill);
+        width: 18px;
+        height: 18px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: var(--white);
+        border: 2px solid var(--ink);
+      }
+
+      .stage {
+        background: var(--white);
+        border: 1px solid var(--line);
+        padding: 0.8rem 0.8rem 0.55rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .stage__title {
+        margin: 0 0 0.35rem;
+        text-align: center;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 1.4rem;
+      }
+
+      .vessel {
+        width: 100%;
+        height: 130px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .vessel svg {
+        overflow: visible;
+      }
+
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.4rem;
+        margin-top: 0.6rem;
+        font-size: 0.55rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--mute);
+      }
+
+      .facts strong {
+        display: block;
+        margin-top: 0.12rem;
+        color: var(--ink);
+        font-size: 0.72rem;
+        letter-spacing: 0;
+      }
+
+      .chips {
+        display: flex;
+        gap: 0.45rem;
+        margin-top: 0.8rem;
+      }
+
+      .chip {
+        width: 1.1rem;
+        height: 1.1rem;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+      }
+
+      .scheme--porcelain {
+        --paper: #f3f6f8;
+        --paper-2: #e7edf1;
+        --white: #fbfdfe;
+        --ink: #23313a;
+        --mute: #66757e;
+        --line: #cfd9df;
+        --cobalt: #3d5f90;
+        --terra: #c86a4d;
+        --clay: #a9bcae;
+      }
+
+      .scheme--sage {
+        --paper: #f2f4ee;
+        --paper-2: #e5eadf;
+        --white: #fafcf7;
+        --ink: #2b312a;
+        --mute: #677061;
+        --line: #cfd7c9;
+        --cobalt: #5b6f8d;
+        --terra: #b96a52;
+        --clay: #9aae97;
+      }
+
+      .scheme--clay {
+        --paper: #f6f0ed;
+        --paper-2: #ece1db;
+        --white: #fcf8f6;
+        --ink: #342a28;
+        --mute: #756764;
+        --line: #dccdc7;
+        --cobalt: #536d93;
+        --terra: #c76b57;
+        --clay: #b19888;
+      }
+
+.scheme--clay .stage {
+  background: #ffffff;
+}
+
+      .scheme--linen {
+        --paper: #f7f7f3;
+        --paper-2: #ecece6;
+        --white: #ffffff;
+        --ink: #262826;
+        --mute: #6d716c;
+        --line: #d7dbd3;
+        --cobalt: #48638f;
+        --terra: #bc7058;
+        --clay: #99a699;
+      }
+
+      @media (max-width: 900px) {
+        .preview__body {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Light Theme Studies</h1>
+    <p class="lede">
+      These are visual mockups of the same interface mood, just with different light
+      palettes. I kept the cobalt slider treatment so you can judge the whole system,
+      not just isolated swatches.
+    </p>
+
+    <div class="grid">
+      <section class="scheme scheme--porcelain">
+        <div class="scheme__meta">
+          <p class="scheme__kicker">Option 01</p>
+          <h2 class="scheme__title">Porcelain Blue</h2>
+          <p class="scheme__note">Cooler, cleaner, and more gallery-like.</p>
+        </div>
+        <div class="preview">
+          <div class="preview__masthead">
+            <div class="wordmark">FORM / STUDY</div>
+            <div class="dedication">For your birthday</div>
+          </div>
+          <div class="preview__body">
+            <div class="panel">
+              <div class="tabs">
+                <div class="tab">Form</div>
+                <div class="tab tab--active">Wall</div>
+                <div class="tab">Surface</div>
+                <div class="tab">Note</div>
+              </div>
+              <p class="label">Studio proportions</p>
+              <p class="copy">A fresher, less sandy base with clear cobalt accents.</p>
+              <div class="slider" style="--fill: 64%">
+                <div class="slider__row"><span>Height</span><span class="slider__value">22.0 cm</span></div>
+                <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+              </div>
+              <div class="slider" style="--fill: 42%">
+                <div class="slider__row"><span>Width</span><span class="slider__value">14.0 cm</span></div>
+                <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+              </div>
+              <div class="chips">
+                <div class="chip" style="background: var(--paper-2)"></div>
+                <div class="chip" style="background: var(--cobalt)"></div>
+                <div class="chip" style="background: var(--terra)"></div>
+              </div>
+            </div>
+            <div class="stage">
+              <h3 class="stage__title">Untitled form</h3>
+              <div class="vessel">
+                <svg width="120" height="130" viewBox="0 0 120 130" aria-hidden="true">
+                  <path d="M60 8 C46 8 40 10 40 14 C40 24 46 30 38 45 C32 56 31 65 35 80 C38 91 43 98 44 108 C45 114 49 120 51 125 L69 125 C71 120 75 114 76 108 C77 98 82 91 85 80 C89 65 88 56 82 45 C74 30 80 24 80 14 C80 10 74 8 60 8 Z" fill="var(--clay)" />
+                  <path d="M39 14 H81" stroke="rgba(0,0,0,0.18)" stroke-width="2" />
+                  <path d="M56 28 C52 50 52 78 57 104" stroke="rgba(255,255,255,0.14)" stroke-width="3" fill="none" />
+                  <path d="M26 126 H94" stroke="var(--line)" stroke-width="2" />
+                </svg>
+              </div>
+              <div class="facts">
+                <div>Height<strong>22.0</strong></div>
+                <div>Width<strong>14.0</strong></div>
+                <div>Opening<strong>7.5</strong></div>
+                <div>Curve<strong>10.0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="scheme scheme--sage">
+        <div class="scheme__meta">
+          <p class="scheme__kicker">Option 02</p>
+          <h2 class="scheme__title">Chalk &amp; Sage</h2>
+          <p class="scheme__note">Soft, natural, and a little more handmade.</p>
+        </div>
+        <div class="preview">
+          <div class="preview__masthead">
+            <div class="wordmark">FORM / STUDY</div>
+            <div class="dedication">For your birthday</div>
+          </div>
+          <div class="preview__body">
+            <div class="panel">
+              <div class="tabs">
+                <div class="tab">Form</div>
+                <div class="tab tab--active">Wall</div>
+                <div class="tab">Surface</div>
+                <div class="tab">Note</div>
+              </div>
+              <p class="label">Studio proportions</p>
+              <p class="copy">A botanical studio tone, still light and quiet.</p>
+              <div class="slider" style="--fill: 64%">
+                <div class="slider__row"><span>Height</span><span class="slider__value">22.0 cm</span></div>
+                <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+              </div>
+              <div class="slider" style="--fill: 42%">
+                <div class="slider__row"><span>Width</span><span class="slider__value">14.0 cm</span></div>
+                <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+              </div>
+              <div class="chips">
+                <div class="chip" style="background: var(--paper-2)"></div>
+                <div class="chip" style="background: var(--cobalt)"></div>
+                <div class="chip" style="background: var(--terra)"></div>
+              </div>
+            </div>
+            <div class="stage">
+              <h3 class="stage__title">Untitled form</h3>
+              <div class="vessel">
+                <svg width="120" height="130" viewBox="0 0 120 130" aria-hidden="true">
+                  <path d="M60 8 C46 8 40 10 40 14 C40 24 46 30 38 45 C32 56 31 65 35 80 C38 91 43 98 44 108 C45 114 49 120 51 125 L69 125 C71 120 75 114 76 108 C77 98 82 91 85 80 C89 65 88 56 82 45 C74 30 80 24 80 14 C80 10 74 8 60 8 Z" fill="var(--clay)" />
+                  <path d="M39 14 H81" stroke="rgba(0,0,0,0.18)" stroke-width="2" />
+                  <path d="M56 28 C52 50 52 78 57 104" stroke="rgba(255,255,255,0.14)" stroke-width="3" fill="none" />
+                  <path d="M26 126 H94" stroke="var(--line)" stroke-width="2" />
+                </svg>
+              </div>
+              <div class="facts">
+                <div>Height<strong>22.0</strong></div>
+                <div>Width<strong>14.0</strong></div>
+                <div>Opening<strong>7.5</strong></div>
+                <div>Curve<strong>10.0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="scheme scheme--clay">
+        <div class="scheme__meta">
+          <p class="scheme__kicker">Option 03</p>
+          <h2 class="scheme__title">Clay Dust</h2>
+          <p class="scheme__note">Warmer and more editorial, but not as beige-heavy.</p>
+        </div>
+        <div class="preview">
+          <div class="preview__masthead">
+            <div class="wordmark">FORM / STUDY</div>
+            <div class="dedication">For your birthday</div>
+          </div>
+          <div class="preview__body">
+            <div class="panel">
+              <div class="tabs">
+                <div class="tab">Form</div>
+                <div class="tab tab--active">Wall</div>
+                <div class="tab">Surface</div>
+                <div class="tab">Note</div>
+              </div>
+              <p class="label">Studio proportions</p>
+              <p class="copy">Still warm, just rosier and more refined than the current theme.</p>
+              <div class="slider" style="--fill: 64%">
+                <div class="slider__row"><span>Height</span><span class="slider__value">22.0 cm</span></div>
+                <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+              </div>
+              <div class="slider" style="--fill: 42%">
+                <div class="slider__row"><span>Width</span><span class="slider__value">14.0 cm</span></div>
+                <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+              </div>
+              <div class="chips">
+                <div class="chip" style="background: var(--paper-2)"></div>
+                <div class="chip" style="background: var(--cobalt)"></div>
+                <div class="chip" style="background: var(--terra)"></div>
+              </div>
+            </div>
+            <div class="stage">
+              <h3 class="stage__title">Untitled form</h3>
+              <div class="vessel">
+                <svg width="120" height="130" viewBox="0 0 120 130" aria-hidden="true">
+                  <path d="M60 8 C46 8 40 10 40 14 C40 24 46 30 38 45 C32 56 31 65 35 80 C38 91 43 98 44 108 C45 114 49 120 51 125 L69 125 C71 120 75 114 76 108 C77 98 82 91 85 80 C89 65 88 56 82 45 C74 30 80 24 80 14 C80 10 74 8 60 8 Z" fill="var(--clay)" />
+                  <path d="M39 14 H81" stroke="rgba(0,0,0,0.18)" stroke-width="2" />
+                  <path d="M56 28 C52 50 52 78 57 104" stroke="rgba(255,255,255,0.14)" stroke-width="3" fill="none" />
+                  <path d="M26 126 H94" stroke="var(--line)" stroke-width="2" />
+                </svg>
+              </div>
+              <div class="facts">
+                <div>Height<strong>22.0</strong></div>
+                <div>Width<strong>14.0</strong></div>
+                <div>Opening<strong>7.5</strong></div>
+                <div>Curve<strong>10.0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="scheme scheme--linen">
+        <div class="scheme__meta">
+          <p class="scheme__kicker">Option 04</p>
+          <h2 class="scheme__title">Linen &amp; Ink</h2>
+          <p class="scheme__note">Brightest and most minimal of the set.</p>
+        </div>
+        <div class="preview">
+          <div class="preview__masthead">
+            <div class="wordmark">FORM / STUDY</div>
+            <div class="dedication">For your birthday</div>
+          </div>
+          <div class="preview__body">
+            <div class="panel">
+              <div class="tabs">
+                <div class="tab">Form</div>
+                <div class="tab tab--active">Wall</div>
+                <div class="tab">Surface</div>
+                <div class="tab">Note</div>
+              </div>
+              <p class="label">Studio proportions</p>
+              <p class="copy">The cleanest, most typographic direction.</p>
+              <div class="slider" style="--fill: 64%">
+                <div class="slider__row"><span>Height</span><span class="slider__value">22.0 cm</span></div>
+                <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+              </div>
+              <div class="slider" style="--fill: 42%">
+                <div class="slider__row"><span>Width</span><span class="slider__value">14.0 cm</span></div>
+                <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+              </div>
+              <div class="chips">
+                <div class="chip" style="background: var(--paper-2)"></div>
+                <div class="chip" style="background: var(--cobalt)"></div>
+                <div class="chip" style="background: var(--terra)"></div>
+              </div>
+            </div>
+            <div class="stage">
+              <h3 class="stage__title">Untitled form</h3>
+              <div class="vessel">
+                <svg width="120" height="130" viewBox="0 0 120 130" aria-hidden="true">
+                  <path d="M60 8 C46 8 40 10 40 14 C40 24 46 30 38 45 C32 56 31 65 35 80 C38 91 43 98 44 108 C45 114 49 120 51 125 L69 125 C71 120 75 114 76 108 C77 98 82 91 85 80 C89 65 88 56 82 45 C74 30 80 24 80 14 C80 10 74 8 60 8 Z" fill="var(--clay)" />
+                  <path d="M39 14 H81" stroke="rgba(0,0,0,0.18)" stroke-width="2" />
+                  <path d="M56 28 C52 50 52 78 57 104" stroke="rgba(255,255,255,0.14)" stroke-width="3" fill="none" />
+                  <path d="M26 126 H94" stroke="var(--line)" stroke-width="2" />
+                </svg>
+              </div>
+              <div class="facts">
+                <div>Height<strong>22.0</strong></div>
+                <div>Width<strong>14.0</strong></div>
+                <div>Opening<strong>7.5</strong></div>
+                <div>Curve<strong>10.0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

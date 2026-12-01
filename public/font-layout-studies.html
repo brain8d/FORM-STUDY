@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Font and layout studies</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500&family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@300;400;500&family=Newsreader:opsz,wght@6..72,400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 2rem;
+        background: #f7f3f0;
+        color: #2a2622;
+        font-family: Inter, sans-serif;
+      }
+
+      h1 {
+        margin: 0 0 0.5rem;
+        font-family: "Newsreader", serif;
+        font-size: 3rem;
+        font-weight: 400;
+      }
+
+      .lede {
+        margin: 0 0 2rem;
+        max-width: 58rem;
+        color: #6f6661;
+        line-height: 1.6;
+      }
+
+      .grid {
+        display: grid;
+        gap: 1.5rem;
+      }
+
+      .study {
+        border: 1px solid #dfd4cd;
+        background: #fff;
+      }
+
+      .study__meta {
+        padding: 1rem 1.15rem;
+        border-bottom: 1px solid rgba(76, 61, 51, 0.1);
+      }
+
+      .study__kicker {
+        margin: 0 0 0.2rem;
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #c76b57;
+      }
+
+      .study__title {
+        margin: 0 0 0.25rem;
+        font-size: 2rem;
+        font-weight: 500;
+      }
+
+      .study__note {
+        margin: 0;
+        color: #7a6f68;
+      }
+
+      .preview {
+        --paper: #f6f0ed;
+        --paper-2: #ece1db;
+        --white: #fcf8f6;
+        --stage: #ffffff;
+        --ink: #342a28;
+        --mute: #756764;
+        --line: #dccdc7;
+        --line-strong: #cdbcb5;
+        --cobalt: #536d93;
+        --terra: #c76b57;
+        --clay: #b19888;
+        background: var(--paper);
+        color: var(--ink);
+        padding: 1.1rem;
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: 18rem minmax(0, 1fr);
+        gap: 1.2rem;
+        min-height: 360px;
+      }
+
+      .left {
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 0.85rem;
+      }
+
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 0.7rem;
+        border-bottom: 1px solid var(--top-rule, var(--line));
+      }
+
+      .wordmark {
+        font-family: var(--serif);
+        font-size: 1.35rem;
+        line-height: 1;
+        color: var(--ink);
+      }
+
+      .dedication {
+        font-family: var(--sans);
+        font-size: 0.66rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--cobalt);
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.4rem;
+        border-bottom: 1px solid var(--tab-rule, var(--line-strong));
+        padding-bottom: 0.18rem;
+      }
+
+      .tabs span {
+        font-family: var(--sans);
+        font-size: 0.76rem;
+        color: var(--mute);
+        padding-bottom: 0.35rem;
+      }
+
+      .tabs .active {
+        color: var(--ink);
+        border-bottom: 2px solid var(--cobalt);
+      }
+
+      .section-title {
+        margin: 0 0 0.35rem;
+        font-family: var(--sans);
+        font-size: 0.7rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+
+      .copy {
+        margin: 0 0 0.85rem;
+        color: var(--mute);
+        font-family: var(--sans);
+        font-size: 0.82rem;
+        line-height: 1.55;
+      }
+
+      .slider {
+        margin-bottom: 0.8rem;
+      }
+
+      .slider__row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.3rem;
+        font-family: var(--sans);
+        font-size: 0.82rem;
+      }
+
+      .slider__value {
+        color: var(--mute);
+      }
+
+      .slider__track {
+        position: relative;
+        height: 10px;
+        background: var(--paper-2);
+        border-radius: 999px;
+      }
+
+      .slider__fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: var(--fill);
+        background: var(--cobalt);
+        border-radius: inherit;
+      }
+
+      .slider__thumb {
+        position: absolute;
+        top: 50%;
+        left: var(--fill);
+        width: 18px;
+        height: 18px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: var(--stage);
+        border: 2px solid var(--ink);
+      }
+
+      .foot {
+        padding-top: 0.7rem;
+        border-top: 1px solid var(--foot-rule, var(--line));
+        color: var(--mute);
+        font-family: var(--sans);
+        font-size: 0.72rem;
+      }
+
+      .stage {
+        background: var(--stage);
+        border: 1px solid var(--stage-line, var(--line));
+        padding: 0.9rem;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .stage__title {
+        margin: 0 0 0.45rem;
+        text-align: center;
+        font-family: var(--serif);
+        font-size: 1.65rem;
+        font-weight: var(--stage-weight, 500);
+        line-height: 1;
+      }
+
+      .vessel {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 210px;
+      }
+
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.45rem;
+        padding-top: 0.7rem;
+        font-family: var(--sans);
+        font-size: 0.58rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+
+      .facts strong {
+        display: block;
+        margin-top: 0.15rem;
+        color: var(--ink);
+        font-size: 0.74rem;
+        letter-spacing: 0;
+        font-weight: 500;
+      }
+
+      .study--quiet {
+        --serif: "Cormorant Garamond", serif;
+        --sans: Inter, sans-serif;
+        --top-rule: var(--line);
+        --tab-rule: var(--line);
+        --foot-rule: transparent;
+        --stage-line: var(--line);
+      }
+
+      .study--gallery {
+        --serif: "Newsreader", serif;
+        --sans: Inter, sans-serif;
+        --line: #e7dcd7;
+        --line-strong: #d8c8c1;
+        --top-rule: #d8c8c1;
+        --tab-rule: transparent;
+        --foot-rule: transparent;
+        --stage-line: #ddd0ca;
+      }
+
+      .study--tailored {
+        --serif: Fraunces, serif;
+        --sans: "DM Sans", sans-serif;
+        --line: #e2d5ce;
+        --line-strong: #d5c5be;
+        --top-rule: var(--line-strong);
+        --tab-rule: var(--line);
+        --foot-rule: var(--line);
+        --stage-line: var(--line-strong);
+      }
+
+      .study--minimal {
+        --serif: "Newsreader", serif;
+        --sans: Inter, sans-serif;
+        --paper: #f8f3f1;
+        --paper-2: #eee4df;
+        --line: #eadfd9;
+        --line-strong: #d8c9c2;
+        --mute: #81726c;
+        --top-rule: transparent;
+        --tab-rule: transparent;
+        --foot-rule: transparent;
+        --stage-line: transparent;
+      }
+
+      .study--quiet .wordmark {
+        letter-spacing: 0.08em;
+      }
+
+      .study--quiet .stage__title {
+        letter-spacing: 0.01em;
+      }
+
+      .study--gallery .wordmark {
+        letter-spacing: 0.05em;
+      }
+
+      .study--gallery .section-title,
+      .study--gallery .dedication,
+      .study--gallery .facts {
+        letter-spacing: 0.2em;
+      }
+
+      .study--gallery .copy {
+        max-width: 22ch;
+      }
+
+      .study--tailored .wordmark {
+        letter-spacing: 0.02em;
+      }
+
+      .study--tailored .stage__title {
+        font-size: 1.58rem;
+      }
+
+      .study--minimal .wordmark {
+        letter-spacing: 0.03em;
+      }
+
+      .study--minimal .tabs {
+        gap: 0.65rem;
+      }
+
+      .study--minimal .tabs span {
+        text-align: center;
+      }
+
+      .study--minimal .stage {
+        box-shadow: inset 0 0 0 1px rgba(220, 205, 199, 0.55);
+      }
+
+      @media (max-width: 900px) {
+        .shell {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Premium Light Studies</h1>
+    <p class="lede">
+      These examples keep the Clay Dust palette and white vessel stage, but reduce the
+      feeling of visual noise by changing the font pairing, border strength, spacing,
+      and hierarchy. The goal is lighter and more premium, not louder.
+    </p>
+
+    <div class="grid">
+      <section class="study study--quiet">
+        <div class="study__meta">
+          <p class="study__kicker">Option 01</p>
+          <h2 class="study__title">Quiet Editorial</h2>
+          <p class="study__note">Soft serif drama, clean sans, and lighter section breaks.</p>
+        </div>
+        <div class="preview">
+          <div class="masthead">
+            <div class="wordmark">FORM / STUDY</div>
+            <div class="dedication">For your birthday</div>
+          </div>
+          <div class="shell">
+            <div class="left">
+              <div class="tabs"><span>Form</span><span class="active">Wall</span><span>Surface</span><span>Note</span></div>
+              <div>
+                <p class="section-title">Studio proportions</p>
+                <p class="copy">More air around the text, quieter dividers, and an editorial serif for the stage.</p>
+              </div>
+              <div>
+                <div class="slider" style="--fill: 64%">
+                  <div class="slider__row"><span>Height</span><span class="slider__value">22.0 cm</span></div>
+                  <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+                </div>
+                <div class="slider" style="--fill: 42%">
+                  <div class="slider__row"><span>Width</span><span class="slider__value">14.0 cm</span></div>
+                  <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+                </div>
+              </div>
+              <div class="foot">Keep the ones that sit quietly in the mind.</div>
+            </div>
+            <div class="stage">
+              <h3 class="stage__title">Untitled form</h3>
+              <div class="vessel">
+                <svg width="190" height="220" viewBox="0 0 120 130" aria-hidden="true">
+                  <path d="M60 8 C46 8 40 10 40 14 C40 24 46 30 38 45 C32 56 31 65 35 80 C38 91 43 98 44 108 C45 114 49 120 51 125 L69 125 C71 120 75 114 76 108 C77 98 82 91 85 80 C89 65 88 56 82 45 C74 30 80 24 80 14 C80 10 74 8 60 8 Z" fill="var(--clay)" />
+                  <path d="M39 14 H81" stroke="rgba(0,0,0,0.18)" stroke-width="2" />
+                  <path d="M56 28 C52 50 52 78 57 104" stroke="rgba(255,255,255,0.14)" stroke-width="3" fill="none" />
+                  <path d="M26 126 H94" stroke="var(--line)" stroke-width="2" />
+                </svg>
+              </div>
+              <div class="facts">
+                <div>Height<strong>22.0</strong></div>
+                <div>Width<strong>14.0</strong></div>
+                <div>Opening<strong>7.5</strong></div>
+                <div>Curve<strong>10.0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="study study--gallery">
+        <div class="study__meta">
+          <p class="study__kicker">Option 02</p>
+          <h2 class="study__title">Gallery Modern</h2>
+          <p class="study__note">A finer serif, more tracking, and much softer border contrast.</p>
+        </div>
+        <div class="preview">
+          <div class="masthead">
+            <div class="wordmark">FORM / STUDY</div>
+            <div class="dedication">For your birthday</div>
+          </div>
+          <div class="shell">
+            <div class="left">
+              <div class="tabs"><span>Form</span><span class="active">Wall</span><span>Surface</span><span>Note</span></div>
+              <div>
+                <p class="section-title">Studio proportions</p>
+                <p class="copy">This one leans toward a gallery label feel: less contrast, more whitespace, quieter chrome.</p>
+              </div>
+              <div>
+                <div class="slider" style="--fill: 64%">
+                  <div class="slider__row"><span>Height</span><span class="slider__value">22.0 cm</span></div>
+                  <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+                </div>
+                <div class="slider" style="--fill: 42%">
+                  <div class="slider__row"><span>Width</span><span class="slider__value">14.0 cm</span></div>
+                  <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+                </div>
+              </div>
+              <div class="foot">Saved studies</div>
+            </div>
+            <div class="stage">
+              <h3 class="stage__title">Untitled form</h3>
+              <div class="vessel">
+                <svg width="190" height="220" viewBox="0 0 120 130" aria-hidden="true">
+                  <path d="M60 8 C46 8 40 10 40 14 C40 24 46 30 38 45 C32 56 31 65 35 80 C38 91 43 98 44 108 C45 114 49 120 51 125 L69 125 C71 120 75 114 76 108 C77 98 82 91 85 80 C89 65 88 56 82 45 C74 30 80 24 80 14 C80 10 74 8 60 8 Z" fill="var(--clay)" />
+                  <path d="M39 14 H81" stroke="rgba(0,0,0,0.16)" stroke-width="1.8" />
+                  <path d="M56 28 C52 50 52 78 57 104" stroke="rgba(255,255,255,0.14)" stroke-width="3" fill="none" />
+                  <path d="M26 126 H94" stroke="var(--line)" stroke-width="1.6" />
+                </svg>
+              </div>
+              <div class="facts">
+                <div>Height<strong>22.0</strong></div>
+                <div>Width<strong>14.0</strong></div>
+                <div>Opening<strong>7.5</strong></div>
+                <div>Curve<strong>10.0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="study study--tailored">
+        <div class="study__meta">
+          <p class="study__kicker">Option 03</p>
+          <h2 class="study__title">Tailored Serif</h2>
+          <p class="study__note">Sharper, dressier, and slightly more designed-object.</p>
+        </div>
+        <div class="preview">
+          <div class="masthead">
+            <div class="wordmark">FORM / STUDY</div>
+            <div class="dedication">For your birthday</div>
+          </div>
+          <div class="shell">
+            <div class="left">
+              <div class="tabs"><span>Form</span><span class="active">Wall</span><span>Surface</span><span>Note</span></div>
+              <div>
+                <p class="section-title">Studio proportions</p>
+                <p class="copy">Fraunces adds a little more luxury, while the sans stays restrained and readable.</p>
+              </div>
+              <div>
+                <div class="slider" style="--fill: 64%">
+                  <div class="slider__row"><span>Height</span><span class="slider__value">22.0 cm</span></div>
+                  <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+                </div>
+                <div class="slider" style="--fill: 42%">
+                  <div class="slider__row"><span>Width</span><span class="slider__value">14.0 cm</span></div>
+                  <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+                </div>
+              </div>
+              <div class="foot">Keep the ones that sit quietly in the mind.</div>
+            </div>
+            <div class="stage">
+              <h3 class="stage__title">Untitled form</h3>
+              <div class="vessel">
+                <svg width="190" height="220" viewBox="0 0 120 130" aria-hidden="true">
+                  <path d="M60 8 C46 8 40 10 40 14 C40 24 46 30 38 45 C32 56 31 65 35 80 C38 91 43 98 44 108 C45 114 49 120 51 125 L69 125 C71 120 75 114 76 108 C77 98 82 91 85 80 C89 65 88 56 82 45 C74 30 80 24 80 14 C80 10 74 8 60 8 Z" fill="var(--clay)" />
+                  <path d="M39 14 H81" stroke="rgba(0,0,0,0.18)" stroke-width="2" />
+                  <path d="M56 28 C52 50 52 78 57 104" stroke="rgba(255,255,255,0.14)" stroke-width="3" fill="none" />
+                  <path d="M26 126 H94" stroke="var(--line-strong)" stroke-width="2" />
+                </svg>
+              </div>
+              <div class="facts">
+                <div>Height<strong>22.0</strong></div>
+                <div>Width<strong>14.0</strong></div>
+                <div>Opening<strong>7.5</strong></div>
+                <div>Curve<strong>10.0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="study study--minimal">
+        <div class="study__meta">
+          <p class="study__kicker">Option 04</p>
+          <h2 class="study__title">Minimal Museum</h2>
+          <p class="study__note">Most reduced. Borders nearly disappear and typography carries the hierarchy.</p>
+        </div>
+        <div class="preview">
+          <div class="masthead">
+            <div class="wordmark">FORM / STUDY</div>
+            <div class="dedication">For your birthday</div>
+          </div>
+          <div class="shell">
+            <div class="left">
+              <div class="tabs"><span>Form</span><span class="active">Wall</span><span>Surface</span><span>Note</span></div>
+              <div>
+                <p class="section-title">Studio proportions</p>
+                <p class="copy">Instead of many lines, this one relies on spacing and type scale to feel expensive.</p>
+              </div>
+              <div>
+                <div class="slider" style="--fill: 64%">
+                  <div class="slider__row"><span>Height</span><span class="slider__value">22.0 cm</span></div>
+                  <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+                </div>
+                <div class="slider" style="--fill: 42%">
+                  <div class="slider__row"><span>Width</span><span class="slider__value">14.0 cm</span></div>
+                  <div class="slider__track"><div class="slider__fill"></div><div class="slider__thumb"></div></div>
+                </div>
+              </div>
+              <div class="foot">Saved studies</div>
+            </div>
+            <div class="stage">
+              <h3 class="stage__title">Untitled form</h3>
+              <div class="vessel">
+                <svg width="190" height="220" viewBox="0 0 120 130" aria-hidden="true">
+                  <path d="M60 8 C46 8 40 10 40 14 C40 24 46 30 38 45 C32 56 31 65 35 80 C38 91 43 98 44 108 C45 114 49 120 51 125 L69 125 C71 120 75 114 76 108 C77 98 82 91 85 80 C89 65 88 56 82 45 C74 30 80 24 80 14 C80 10 74 8 60 8 Z" fill="var(--clay)" />
+                  <path d="M39 14 H81" stroke="rgba(0,0,0,0.14)" stroke-width="1.7" />
+                  <path d="M56 28 C52 50 52 78 57 104" stroke="rgba(255,255,255,0.14)" stroke-width="3" fill="none" />
+                  <path d="M26 126 H94" stroke="rgba(220,205,199,0.72)" stroke-width="1.6" />
+                </svg>
+              </div>
+              <div class="facts">
+                <div>Height<strong>22.0</strong></div>
+                <div>Width<strong>14.0</strong></div>
+                <div>Opening<strong>7.5</strong></div>
+                <div>Curve<strong>10.0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>
