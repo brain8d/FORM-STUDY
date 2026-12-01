@@ -392,7 +392,11 @@ export default function App() {
         </p>
       ) : null}
 
-      <section className="folio no-print" id="studio" aria-labelledby={titleId}>
+      <section
+        className={profileMode ? 'folio folio--profile no-print' : 'folio no-print'}
+        id="studio"
+        aria-labelledby={titleId}
+      >
         <div className="folio__instrument">
         <div className="folio__chapters" role="tablist" aria-label="Studio controls" onKeyDown={onChapterKey}>
           {CHAPTERS.map((item) => {
@@ -561,6 +565,11 @@ export default function App() {
                 : 'Flat vector study'}{' '}
             · {getForm(current.form).label} · {captionCurve} · {getFinish(current.finish).label}
           </p>
+          {profileMode ? (
+            <a className="profile-stage__continue" href="#studio-panel">
+              Studio controls
+            </a>
+          ) : null}
         </div>
       </section>
 

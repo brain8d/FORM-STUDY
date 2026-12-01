@@ -209,6 +209,7 @@
 .folio__panel {
   min-height: 0;
   padding: 0.85rem 0.1rem 0.4rem;
+  scroll-margin-top: 0.75rem;
 }
 
 .folio .chooser__grid {
@@ -1083,6 +1084,20 @@ legend {
   min-height: 0;
 }
 
+.profile-stage__continue {
+  display: none;
+  margin: 0.35rem auto 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cobalt);
+  text-decoration: none;
+}
+
+.profile-stage__continue:hover {
+  text-decoration: underline;
+}
+
 .profile-canvas {
   min-height: 0;
   height: 100%;
@@ -1270,21 +1285,35 @@ legend {
 }
 
 @media (max-width: 860px) {
+  .page {
+    width: min(1120px, calc(100% - 1.4rem));
+    height: auto;
+    min-height: 100dvh;
+    overflow: auto;
+  }
+
   .folio {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(220px, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: minmax(220px, 42vh) auto;
     align-items: stretch;
     gap: 0.75rem;
+    overflow: visible;
   }
 
   .folio__stage {
     order: -1;
+    height: auto;
+    max-height: 42vh;
   }
 
   .folio__instrument {
     width: 100%;
     max-height: none;
     align-self: stretch;
+  }
+
+  .folio__band {
+    overflow: visible;
   }
 
   .sheet__grid,
@@ -1300,13 +1329,63 @@ legend {
     grid-template-columns: 1fr 1fr;
   }
 
-  .page {
-    width: min(1120px, calc(100% - 1.4rem));
+  /* Keep 2D + 3D side by side so the vessel stays in view in portrait. */
+  .profile-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+    gap: 0.45rem;
   }
 
-  .profile-stage {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(220px, 1fr) minmax(220px, 1fr);
+  .folio--profile {
+    grid-template-rows: minmax(240px, 46vh) auto;
+  }
+
+  .folio--profile .folio__stage {
+    max-height: 46vh;
+    padding: 0.55rem 0.7rem 0.45rem;
+  }
+
+  .folio--profile .folio__stage h1 {
+    font-size: 1.15rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .folio--profile .measures {
+    margin-top: 0.2rem;
+    font-size: 0.85rem;
+  }
+
+  .folio--profile .stage__caption {
+    display: none;
+  }
+
+  .folio--profile .profile-canvas__hint {
+    display: none;
+  }
+
+  .folio--profile .folio__instrument {
+    padding-bottom: 1.25rem;
+  }
+
+  .folio--profile .folio__foot {
+    position: sticky;
+    bottom: 0;
+    background: linear-gradient(180deg, transparent, var(--paper) 28%);
+    padding-top: 0.55rem;
+    z-index: 2;
+  }
+
+  .folio--profile .profile-stage__continue {
+    display: inline-block;
+  }
+
+  .folio--profile .folio__stage .plate--3d,
+  .folio--profile .profile-canvas {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
   }
 
   .folio__chapters {
@@ -1323,6 +1402,25 @@ legend {
   }
 }
 
+@media (max-width: 860px) and (orientation: portrait) {
+  .folio--profile {
+    grid-template-rows: minmax(220px, 40vh) auto;
+  }
+
+  .folio--profile .folio__stage {
+    max-height: 40vh;
+  }
+
+  .folio--profile .profile-stage {
+    min-height: 180px;
+  }
+
+  .folio--profile .folio__stage .plate--3d,
+  .folio--profile .profile-canvas {
+    min-height: 0;
+  }
+}
+
 @media (max-width: 520px) {
   .chooser__row {
     grid-template-columns: 1fr;
@@ -1330,5 +1428,13 @@ legend {
 
   .measures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .folio--profile .folio__stage {
+    max-height: 38vh;
+  }
+
+  .folio--profile .profile-stage {
+    min-height: 160px;
   }
 }
