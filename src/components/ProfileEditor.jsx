@@ -70,8 +70,8 @@ export default function ProfileEditor({
         {editorOpen ? (
           <>
             <p className="field-note">
-              Drag points on the left canvas. Width and opening follow the silhouette; Curve sets
-              spline tension.
+              Drag handles on the profile. Use Add point then tap the curve, or Delete point for the
+              selected handle. Width and opening follow the silhouette; Curve sets spline tension.
             </p>
 
             <div className="profile-editor__row">
@@ -87,7 +87,7 @@ export default function ProfileEditor({
                 onClick={onToggleAddMode}
                 disabled={!custom || count >= PROFILE_MAX_POINTS}
               >
-                {addMode ? 'Click curve to add' : 'Add point'}
+                {addMode ? 'Tap curve to add' : 'Add point'}
               </button>
               <button type="button" onClick={onDeleteSelected} disabled={!canDelete}>
                 Delete point
