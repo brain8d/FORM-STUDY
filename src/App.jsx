@@ -384,19 +384,12 @@ export default function App() {
       </a>
 
       <header className="masthead no-print">
-        <div className="masthead__brand">
-          <p className="wordmark">{APP_NAME}</p>
-          <p className="masthead__dedication">
-            To my beloved wife, an extra playground for all your good ideas.
-            Happy Birthday!
-          </p>
-        </div>
+        <p className="wordmark">{APP_NAME}</p>
         <details className="dedication">
           <summary>For your birthday</summary>
           <p>
-            You already think in clay before you think in words. This is a quiet
-            desk for a vessel, a cylinder or a bowl — height against opening, glaze
-            against clay — and a place to keep the studies that feel inevitable.
+            To my beloved wife, an extra playground for all your good ideas. Happy
+            Birthday! B
           </p>
         </details>
       </header>
