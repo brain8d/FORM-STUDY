@@ -5,7 +5,11 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 0 0 0.4rem;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    max(0.4rem, env(safe-area-inset-bottom, 0px))
+    env(safe-area-inset-left, 0px);
 }
 
 .masthead {
@@ -507,6 +511,11 @@
   display: flex;
 }
 
+.turntable,
+.turntable__canvas {
+  touch-action: none;
+}
+
 .illustration {
   width: min(100%, 340px);
   margin: 0.2rem auto 0;
@@ -799,6 +808,48 @@ legend {
 
   .btn {
     padding: 0.75rem 1rem;
+    min-height: 2.75rem;
+  }
+
+  .folio__chapters button {
+    min-height: 2.75rem;
+    padding: 0.85rem 0.2rem 0.7rem;
+  }
+
+  .stage-view__button {
+    min-height: 2.5rem;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.82rem;
+  }
+
+  .archive-toggle {
+    min-height: 2.75rem;
+    padding: 0.85rem 0;
+  }
+
+  .swatch,
+  .folio .swatch {
+    min-height: 2.75rem;
+    padding: 0.55rem 0.45rem 0.6rem;
+  }
+
+  .profile-editor__row button,
+  .profile-editor__primary,
+  .profile-editor__secondary,
+  .profile-editor__preset,
+  .choice {
+    min-height: 2.75rem;
+  }
+
+  .profile-canvas__point {
+    stroke-width: 2;
+  }
+
+  .profile-canvas__hit {
+    fill: transparent;
+    stroke: none;
+    pointer-events: all;
+    cursor: grab;
   }
 }
 
@@ -1072,10 +1123,24 @@ legend {
 }
 
 .meta__actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
   margin: 0.4rem 0 0.5rem;
+}
+
+.meta__actions .btn:last-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+  .meta__actions {
+    grid-template-columns: 1fr;
+  }
+
+  .meta__actions .btn:last-child {
+    grid-column: auto;
+  }
 }
 
 .btn {
@@ -1259,7 +1324,11 @@ legend {
   z-index: 30;
   background: rgba(42, 38, 34, 0.28);
   overflow: auto;
-  padding: 1.5rem 1rem;
+  padding:
+    max(1.5rem, env(safe-area-inset-top, 0px))
+    max(1rem, env(safe-area-inset-right, 0px))
+    max(1.5rem, env(safe-area-inset-bottom, 0px))
+    max(1rem, env(safe-area-inset-left, 0px));
 }
 
 .design-sheet {
@@ -1466,11 +1535,19 @@ legend {
   opacity: 0.7;
 }
 
+.profile-canvas__hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+  cursor: grab;
+}
+
 .profile-canvas__point {
   fill: var(--white);
   stroke: var(--ink);
   stroke-width: 1.5;
   cursor: grab;
+  pointer-events: none;
 }
 
 .profile-canvas__point--on {
@@ -1617,17 +1694,34 @@ legend {
     height: auto;
     min-height: 280px;
     max-height: none;
-    padding-top: 2.5rem;
+    padding-top: 0.55rem;
+  }
+
+  .folio__stage .stage__rule {
+    display: none;
   }
 
   .folio__stage h1 {
-    max-width: calc(100% - 8.5rem);
-    font-size: 1.2rem;
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    transform: none;
+    max-width: 100%;
+    width: 100%;
+    margin: 0.15rem 0 0.35rem;
+    padding: 0 0.35rem;
+    font-size: 1.1rem;
+    text-align: center;
+    line-height: 1.15;
   }
 
   .stage-view {
-    top: 0.55rem;
-    left: 0.55rem;
+    position: relative;
+    top: 0;
+    left: 0;
+    align-self: flex-start;
+    margin: 0.05rem 0 0.15rem 0.15rem;
   }
 
   .folio__instrument {
@@ -1672,8 +1766,11 @@ legend {
   }
 
   .folio--profile .folio__stage h1 {
-    font-size: 1.15rem;
-    margin-bottom: 0.25rem;
+    position: static;
+    max-width: 100%;
+    font-size: 1.05rem;
+    text-align: center;
+    margin: 0.1rem 0 0.3rem;
   }
 
   .folio--profile .measures {
@@ -1698,6 +1795,7 @@ legend {
     bottom: 0;
     background: linear-gradient(180deg, transparent, var(--paper) 28%);
     padding-top: 0.55rem;
+    padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
     z-index: 2;
   }
 
@@ -1821,5 +1919,24 @@ legend {
 
   .profile-stage {
     min-height: 160px;
+  }
+}
+
+@media (max-width: 520px) and (orientation: portrait) {
+  .profile-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(150px, 1fr) minmax(150px, 1fr);
+    gap: 0.55rem;
+    min-height: 320px;
+    height: clamp(320px, 68vh, 560px);
+  }
+
+  .folio--profile .folio__stage {
+    min-height: 340px;
+  }
+
+  .folio--profile .folio__stage .plate--3d,
+  .folio--profile .profile-canvas {
+    min-height: 150px;
   }
 }
